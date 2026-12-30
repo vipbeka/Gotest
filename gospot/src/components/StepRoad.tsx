@@ -12,17 +12,17 @@ const CAR = 36;
  * Progress as the book draws it: the road joins the steps, the part already driven turns white,
  * and it ends at the yellow dot, which is the customer.
  */
-export function StepRoad({ step, of }: { step: number; of: number }) {
-  const driven = useSharedValue(step / of);
+export function StepRoad({ progress }: { progress: number }) {
+  const driven = useSharedValue(progress);
 
   useEffect(() => {
-    driven.value = withTiming(step / of, { duration: 600, easing: Easing.bezier(0.65, 0, 0.35, 1) });
-  }, [driven, step, of]);
+    driven.value = withTiming(progress, { duration: 600, easing: Easing.bezier(0.65, 0, 0.35, 1) });
+  }, [driven, progress]);
 
   const drivenStyle = useAnimatedStyle(() => ({ width: `${driven.value * 100}%` }));
 
   return (
-    <View style={styles.row} accessible accessibilityLabel={`الخطوة ${step} من ${of}`}>
+    <View style={styles.row}>
       <View style={styles.road}>
         <Animated.View style={[styles.driven, drivenStyle]}>
           <Car color="yellow" length={CAR} heading={-90} />
@@ -38,6 +38,8 @@ const styles = StyleSheet.create({
   road: { flex: 1, height: LANE, borderRadius: LANE / 2, backgroundColor: colors.road },
   driven: {
     height: LANE,
+    // Room for the car before it has gone anywhere.
+    minWidth: CAR + 8,
     borderRadius: LANE / 2,
     backgroundColor: colors.white,
     flexDirection: 'row',

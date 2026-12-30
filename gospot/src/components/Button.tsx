@@ -7,12 +7,12 @@ import { controlHeight, radius, type GroundName } from '@/theme';
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  /** `primary` is the one yellow action on the screen. `quiet` is everything else. */
+  /** `primary` is the one main action: yellow, or black on yellow and coral. `quiet` is the rest. */
   kind?: 'primary' | 'quiet';
 }
 
 function groundFor(kind: 'primary' | 'quiet', on: GroundName): GroundName {
-  if (kind === 'primary') return on === 'yellow' ? 'asphalt' : 'yellow';
+  if (kind === 'primary') return on === 'yellow' || on === 'coral' ? 'asphalt' : 'yellow';
   return on === 'sand' ? 'white' : 'sand';
 }
 

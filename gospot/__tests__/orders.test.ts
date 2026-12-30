@@ -2,16 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { customers, employees, freshDemo, places } from '@/data/seed';
 import { amountDue, isOpen, moves, useOrders, type MoveDetails } from '@/store/orders';
-import type { Order, OrderStatus, Role } from '@/types';
-import { be, freshPhone } from '../testing/app';
+import type { OrderStatus, Role } from '@/types';
+import { be, find, freshPhone, orders, place } from '../testing/app';
 
 // Time stands still unless a test moves it, so recorded moments can be compared exactly.
 jest.useFakeTimers();
 beforeEach(freshPhone);
 
 const all = Object.keys(moves) as OrderStatus[];
-const orders = () => useOrders.getState().orders;
-const find = (id: string) => orders().find((order) => order.id === id)!;
 const move = (id: string, to: OrderStatus, details?: MoveDetails) => useOrders.getState().move(id, to, details);
 const inspection = {
   summary: 'الفحمات الأمامية منتهية.',
@@ -22,10 +20,6 @@ const inspection = {
   transportFee: 50,
   inspectionFee: 30,
 };
-
-/** Puts an order straight into a status, as if it had been walked there. */
-const place = (id: string, status: OrderStatus, patch: Partial<Order> = {}) =>
-  useOrders.setState({ orders: orders().map((o) => (o.id === id ? { ...o, status, ...patch } : o)) });
 
 const ask = () => {
   be('customer', 'c1');

@@ -8,7 +8,7 @@ import { Car } from '@/components/brand/Car';
 import { Button } from '@/components/Button';
 import { DemoNote } from '@/components/DemoNote';
 import { Field, FieldGroup, Input } from '@/components/Field';
-import { FormScreen } from '@/components/FormScreen';
+import { Screen } from '@/components/Screen';
 import { employees } from '@/data/seed';
 import { useSession } from '@/store/session';
 import { colors, controlHeight } from '@/theme';
@@ -47,7 +47,7 @@ export default function EmployeeSignIn() {
   const [shown, setShown] = useState(false);
 
   return (
-    <FormScreen
+    <Screen
       ground="yellow"
       title="يعطيك العافية"
       subtitle="سجّل دخولك وشف الطلبات."
@@ -83,7 +83,7 @@ export default function EmployeeSignIn() {
         </View>
       </FieldGroup>
       <DemoNote>أي بريد وأي كلمة مرور تمشي.</DemoNote>
-    </FormScreen>
+    </Screen>
   );
 }
 

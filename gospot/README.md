@@ -33,9 +33,14 @@ npm test
 | `src/store/session.ts` | Who is signed in. Saved on the phone. |
 | `src/store/orders.ts` | Every order, and the one table that decides how an order may move. Saved on the phone. |
 | `src/data/seed.ts` | The sample customers, employees, cars and orders. |
+| `src/status.ts` | What the customer reads at every status. |
+| `src/trip.ts` | The clock behind the moving car and its ETA. A shown minute takes ten real seconds. |
 
-## Two things to know
+## Things to know
 
+- The maps are drawn, not real. Real map tiles come over the network, and this demo makes no network calls.
+  Tracking runs on the logo itself, as page 20 of the brand book shows: the workshop is at the tip of the
+  G and the customer is its dot.
 - Right to left comes from `forcesRTL` in `app.json`. Expo Go applies that setting each time it opens the
   project, over anything `I18nManager` saved, so removing it turns the whole layout around.
 - Colours follow the ground they sit on. Put content inside `<Ground name="…">` and text, icons and the

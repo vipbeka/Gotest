@@ -1,7 +1,9 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { act, renderRouter, screen } from 'expo-router/testing-library';
 
 import { ErrorBoundary } from '../app/_layout';
-import { freshPhone, openApp, press } from '../testing/app';
+import { moves } from '@/store/orders';
+import type { OrderStatus } from '@/types';
+import { find, freshPhone, openApp, openAs, place, press } from '../testing/app';
 
 beforeEach(freshPhone);
 
@@ -45,6 +47,24 @@ test('the whole employee path', async () => {
   expectArabicOnly();
   await press('ادخل');
   expect(screen).toHavePathname('/employee/queue');
+  expectArabicOnly();
+});
+
+const statuses = Object.keys(moves) as OrderStatus[];
+
+test.each(['tracking', 'handover', 'inspection'])('customer/%s at every status', async (page) => {
+  await openAs('customer', 'c3', `/customer/${page}?order=1042`);
+  const { inspection } = find('1042');
+  for (const status of statuses) {
+    await act(async () => place('1042', status, { inspection }));
+    expect(screen).toHavePathname(`/customer/${page}`);
+    expectArabicOnly();
+  }
+});
+
+test.each(['home', 'request', 'setup', 'history'])('customer/%s', async (page) => {
+  await openAs('customer', 'c1', `/customer/${page}`);
+  expect(screen).toHavePathname(`/customer/${page}`);
   expectArabicOnly();
 });
 

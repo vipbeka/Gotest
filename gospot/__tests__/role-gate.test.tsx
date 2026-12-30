@@ -1,17 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, type Href } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
 
 import { customers } from '@/data/seed';
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
-import { freshPhone, openApp, passSplash, press, signInCustomer, signInEmployee } from '../testing/app';
+import { freshPhone, go, openApp, passSplash, press, signInCustomer, signInEmployee } from '../testing/app';
 
 let app: RenderRouterResult;
 
 beforeEach(freshPhone);
 
-const open = (href: string) => act(async () => router.navigate(href as Href));
 const start = async (url?: string) => {
   app = await openApp(url);
 };
@@ -42,7 +40,7 @@ describe('customer', () => {
     expect(history()).toEqual(['customer']);
 
     for (const url of ['/employee/queue', '/auth/employee', '/auth/customer', '/']) {
-      await open(url);
+      await go(url);
       expect(screen).toHavePathname('/customer/home');
     }
   });
@@ -111,7 +109,7 @@ describe('employee', () => {
     expect(history()).toEqual(['employee']);
 
     for (const url of ['/customer/home', '/auth/customer', '/auth/employee', '/']) {
-      await open(url);
+      await go(url);
       expect(screen).toHavePathname('/employee/queue');
     }
   });

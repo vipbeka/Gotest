@@ -3,16 +3,15 @@ import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Chips } from '@/components/Chips';
 import { CodeInput } from '@/components/CodeInput';
 import { DemoNote } from '@/components/DemoNote';
-import { Field, FieldGroup, Input } from '@/components/Field';
-import { FormScreen } from '@/components/FormScreen';
+import { Field, FieldGroup } from '@/components/Field';
+import { blankProfile, complete, ProfileFields, profileOf } from '@/components/ProfileFields';
+import { Screen } from '@/components/Screen';
 import { StepRoad } from '@/components/StepRoad';
-import { vehicleColors } from '@/data/seed';
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
-import { digitsOnly, spacePlateLetters } from '@/text';
+import { digitsOnly } from '@/text';
 import { space } from '@/theme';
 
 const steps = [
@@ -21,31 +20,21 @@ const steps = [
   { title: 'عرّفنا على سيارتك', subtitle: 'عشان نعرفها أول ما نوصل.', action: 'ابدأ' },
 ] as const;
 
-const blank = {
-  phone: '',
-  code: '',
-  name: '',
-  model: '',
-  year: '',
-  color: '',
-  letters: '',
-  numbers: '',
-};
-
 /** One screen, three steps: phone, code, then name and car. Nothing is checked, so nothing blocks. */
 export default function CustomerSignIn() {
   const router = useRouter();
   const signIn = useSession((s) => s.signIn);
   const { customers, saveCustomer } = useOrders();
   const [step, setStep] = useState<0 | 1 | 2>(0);
-  const [form, setForm] = useState(blank);
-  const set = (patch: Partial<typeof blank>) => setForm((old) => ({ ...old, ...patch }));
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [profile, setProfile] = useState(blankProfile);
 
   // A number the demo knows signs in as that customer, any other as the first one. Their details show
   // in grey as the example, and fill any field left empty.
-  const known = customers.find(({ phone }) => phone === form.phone) ?? customers[0]!;
+  const known = customers.find((customer) => customer.phone === phone) ?? customers[0]!;
   const car = known.vehicles[0]!;
-  const [knownLetters, knownNumbers] = [car.plate.slice(0, 5), car.plate.slice(6)];
+  const example = profileOf(known, car);
 
   const back = () => {
     if (step === 0) router.dismissTo('/');
@@ -67,18 +56,11 @@ export default function CustomerSignIn() {
       setStep(step === 0 ? 1 : 2);
       return;
     }
-    const letters = spacePlateLetters(form.letters) || knownLetters;
-    const numbers = form.numbers || knownNumbers;
+    const details = complete(profile, example);
     saveCustomer(known.id, {
-      name: form.name.trim() || known.name,
-      phone: form.phone || known.phone,
-      vehicle: {
-        id: car.id,
-        model: form.model.trim() || car.model,
-        year: form.year || car.year,
-        color: form.color || car.color,
-        plate: `${letters} ${numbers}`,
-      },
+      name: details.name,
+      phone: phone || known.phone,
+      vehicle: { id: car.id, ...details.car },
     });
     signIn('customer', known.id);
   };
@@ -86,14 +68,17 @@ export default function CustomerSignIn() {
   const { title, subtitle, action } = steps[step];
 
   return (
-    <FormScreen
+    <Screen
       ground="asphalt"
       title={title}
       subtitle={subtitle}
       onBack={back}
       banner={
-        <View style={styles.banner}>
-          <StepRoad step={step + 1} of={steps.length} />
+        <View
+          accessible
+          accessibilityLabel={`الخطوة ${step + 1} من ${steps.length}`}
+          style={styles.banner}>
+          <StepRoad progress={(step + 1) / steps.length} />
         </View>
       }
       footer={<Button label={action} onPress={next} />}>
@@ -104,8 +89,8 @@ export default function CustomerSignIn() {
         <>
           <Field
             label="رقم الجوال"
-            value={form.phone}
-            onChangeText={(text) => set({ phone: digitsOnly(text, 10) })}
+            value={phone}
+            onChangeText={(text) => setPhone(digitsOnly(text, 10))}
             placeholder={known.phone}
             keyboardType="phone-pad"
           />
@@ -116,12 +101,7 @@ export default function CustomerSignIn() {
       {step === 1 && (
         <>
           <FieldGroup label="رمز الدخول">
-            <CodeInput
-              label="رمز الدخول"
-              value={form.code}
-              onChange={(code) => set({ code })}
-              autoFocus
-            />
+            <CodeInput label="رمز الدخول" value={code} onChange={setCode} autoFocus />
           </FieldGroup>
           <DemoNote>أي 4 أرقام تمشي.</DemoNote>
         </>
@@ -130,61 +110,17 @@ export default function CustomerSignIn() {
       {step === 2 && (
         <>
           <DemoNote>اكتب أي شي، والفاضي نعبّيه لك.</DemoNote>
-          <Field
-            label="اسمك"
-            value={form.name}
-            onChangeText={(name) => set({ name })}
-            placeholder={known.name}
+          <ProfileFields
+            value={profile}
+            example={example}
+            onChange={(patch) => setProfile((old) => ({ ...old, ...patch }))}
           />
-          <Field
-            label="نوع السيارة"
-            value={form.model}
-            onChangeText={(model) => set({ model })}
-            placeholder={car.model}
-          />
-          <Field
-            label="الموديل"
-            value={form.year}
-            onChangeText={(text) => set({ year: digitsOnly(text, 4) })}
-            placeholder={car.year}
-            keyboardType="number-pad"
-          />
-          <FieldGroup label="اللون">
-            <Chips
-              options={vehicleColors}
-              selected={form.color}
-              onSelect={(color) => set({ color })}
-            />
-          </FieldGroup>
-          <FieldGroup label="رقم اللوحة">
-            <View style={styles.plate}>
-              <Input
-                accessibilityLabel="حروف اللوحة"
-                value={form.letters}
-                onChangeText={(letters) => set({ letters })}
-                onBlur={() => set({ letters: spacePlateLetters(form.letters) })}
-                placeholder={knownLetters}
-                maxLength={5}
-                style={styles.platePart}
-              />
-              <Input
-                accessibilityLabel="أرقام اللوحة"
-                value={form.numbers}
-                onChangeText={(text) => set({ numbers: digitsOnly(text, 4) })}
-                placeholder={knownNumbers}
-                keyboardType="number-pad"
-                style={styles.platePart}
-              />
-            </View>
-          </FieldGroup>
         </>
       )}
-    </FormScreen>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   banner: { paddingHorizontal: space.page, paddingBottom: 24 },
-  plate: { flexDirection: 'row', gap: space.gap },
-  platePart: { flex: 1, minWidth: 0, textAlign: 'center' },
 });

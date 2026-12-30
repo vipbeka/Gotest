@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet } from 'react-native';
-import Svg, { Circle, G, Line, Rect } from 'react-native-svg';
+import Svg, { G, Line, Rect } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
 import { CarArt } from '@/components/brand/Car';
+import { HereArt } from '@/components/brand/Here';
 import { Ground } from '@/components/Ground';
 import { colors, radius } from '@/theme';
 import type { Role } from '@/types';
@@ -11,14 +12,12 @@ const HEIGHT = 132;
 /** Both drawings share a centre line, so the road in one card points at the dot in the other. */
 const MID = { x: 74, y: HEIGHT / 2 };
 
-/** The customer is the dot. Rings as on the book's home screen. */
+/** The customer is the dot. */
 function DotArt() {
   return (
-    <>
-      <Circle cx={MID.x} cy={MID.y} r={82} fill={colors.yellow} fillOpacity={0.12} />
-      <Circle cx={MID.x} cy={MID.y} r={52} fill={colors.yellow} fillOpacity={0.22} />
-      <Circle cx={MID.x} cy={MID.y} r={27} fill={colors.yellow} />
-    </>
+    <G x={MID.x} y={MID.y} scale={0.9}>
+      <HereArt />
+    </G>
   );
 }
 

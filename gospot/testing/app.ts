@@ -1,23 +1,33 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, type Href } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
-import type { Role } from '@/types';
+import type { Order, OrderStatus, Role } from '@/types';
 
-const session = useSession.getInitialState();
-const orders = useOrders.getInitialState();
+const newSession = useSession.getInitialState();
+const newOrders = useOrders.getInitialState();
 
 /** A phone that has never opened the app, with both stores already read. */
 export async function freshPhone() {
   await AsyncStorage.clear();
-  useSession.setState({ ...session, hydrated: true }, true);
-  useOrders.setState({ ...orders, hydrated: true }, true);
+  useSession.setState({ ...newSession, hydrated: true }, true);
+  useOrders.setState({ ...newOrders, hydrated: true }, true);
 }
 
 export const be = (role: Role, id: string) => useSession.getState().signIn(role, id);
 
+export const orders = () => useOrders.getState().orders;
+export const find = (id: string) => orders().find((order) => order.id === id)!;
+
+/** Puts an order straight into a status, as if it had been walked there. */
+export const place = (id: string, status: OrderStatus, patch: Partial<Order> = {}) =>
+  useOrders.setState({ orders: orders().map((o) => (o.id === id ? { ...o, status, ...patch } : o)) });
+
 export const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+export const choose = (role: 'radio' | 'checkbox', name: string | RegExp) =>
+  fireEvent.press(screen.getByRole(role, { name }));
 export const passSplash = () => act(async () => jest.advanceTimersByTime(3000));
 
 /** Opens the whole app at an address and waits for the splash to finish. */
@@ -26,6 +36,15 @@ export async function openApp(initialUrl = '/') {
   await passSplash();
   return app;
 }
+
+/** Opens the app past the splash, straight at a screen, as someone who is already signed in. */
+export async function openAs(role: Role, id: string, url: string) {
+  be(role, id);
+  useSession.setState({ splashDone: true });
+  await renderRouter('./app', { initialUrl: url });
+}
+
+export const go = (href: string) => act(async () => router.navigate(href as Href));
 
 export async function signInCustomer() {
   await press(/عميل/);

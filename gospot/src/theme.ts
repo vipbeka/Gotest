@@ -23,6 +23,8 @@ export interface GroundColors {
   softInk: string;
   /** The dot in the logo and in every icon. */
   dot: string;
+  /** Thin rules between rows. */
+  line: string;
 }
 
 /**
@@ -30,11 +32,11 @@ export interface GroundColors {
  * (p.12: white on coral, yellow on white) and a hidden dot on yellow (p.10) from ever being written.
  */
 export const grounds = {
-  asphalt: { fill: colors.asphalt, ink: colors.white, softInk: '#D9D5CC', dot: colors.yellow },
-  sand: { fill: colors.sand, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow },
-  white: { fill: colors.white, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow },
-  yellow: { fill: colors.yellow, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.white },
-  coral: { fill: colors.coral, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow },
+  asphalt: { fill: colors.asphalt, ink: colors.white, softInk: '#D9D5CC', dot: colors.yellow, line: colors.road },
+  sand: { fill: colors.sand, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow, line: colors.sandDark },
+  white: { fill: colors.white, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow, line: colors.sandDark },
+  yellow: { fill: colors.yellow, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.white, line: colors.asphalt },
+  coral: { fill: colors.coral, ink: colors.asphalt, softInk: colors.asphalt, dot: colors.yellow, line: colors.asphalt },
 } as const satisfies Record<string, GroundColors>;
 
 export type GroundName = keyof typeof grounds;

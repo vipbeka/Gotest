@@ -5,23 +5,25 @@ import { Ground, useGroundName } from '@/components/Ground';
 
 interface ChipsProps<T extends string> {
   options: readonly T[];
-  selected: string;
-  onSelect: (option: T) => void;
+  selected: readonly string[];
+  onPress: (option: T) => void;
+  /** Several can be chosen at once. */
+  multiple?: boolean;
 }
 
-/** Pick one. Yellow marks the choice. */
-export function Chips<T extends string>({ options, selected, onSelect }: ChipsProps<T>) {
+/** Short answers to choose from. Yellow marks the choice. */
+export function Chips<T extends string>({ options, selected, onPress, multiple }: ChipsProps<T>) {
   const on = useGroundName();
   return (
-    <View style={styles.row} accessibilityRole="radiogroup">
+    <View style={styles.row} accessibilityRole={multiple ? undefined : 'radiogroup'}>
       {options.map((option) => {
-        const checked = option === selected;
+        const checked = selected.includes(option);
         return (
           <Pressable
             key={option}
-            accessibilityRole="radio"
+            accessibilityRole={multiple ? 'checkbox' : 'radio'}
             accessibilityState={{ checked }}
-            onPress={() => onSelect(option)}
+            onPress={() => onPress(option)}
             style={styles.cell}>
             <Ground name={checked ? 'yellow' : on === 'sand' ? 'white' : 'sand'} style={styles.chip}>
               <AppText variant="label" center>
