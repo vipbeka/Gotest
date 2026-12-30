@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { places } from '@/data/seed';
 import { useOrders } from '@/store/orders';
-import { choose, find, freshPhone, go, openAs, orders, place, press } from '../testing/app';
+import { be, choose, find, freshPhone, go, openAs, orders, photograph, place, press } from '../testing/app';
 
 beforeEach(freshPhone);
 
@@ -93,6 +93,7 @@ describe('the price', () => {
 
   test('states what a refusal costs before anyone decides', () => {
     see('الفحمات الأمامية منتهية');
+    expect(screen.getByRole('image', { name: 'فحمات' })).toBeOnTheScreen();
     see('260 ر.س');
     see('لو رفضت، تدفع النقل والفحص بس: 80 ر.س.');
     expect(find('1042').approval).toBeUndefined();
@@ -126,6 +127,20 @@ test('each handover shows its own code, and none once it is used', async () => {
   await act(async () => place('1044', 'returning'));
   see('4826');
   seeNo('5281');
+});
+
+test('the photos appear as they are taken, and the first one means the employee is here', async () => {
+  await openAs('customer', 'c2', '/customer/tracking?order=1044');
+  see('جايينك');
+  await act(async () => {
+    be('employee', 'e2');
+    photograph('1044', ['المقدمة']);
+    be('customer', 'c2');
+  });
+  see('وصلنا عندك');
+  see('الموظف عندك');
+  await press('رمز الاستلام');
+  expect(screen.getByRole('image', { name: 'المقدمة' })).toBeOnTheScreen();
 });
 
 test('history lists past orders with their totals and dates', async () => {

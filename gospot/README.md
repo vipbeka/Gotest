@@ -38,6 +38,9 @@ npm test
 
 ## Things to know
 
+- The camera is drawn too. It stands in for the phone's own, so the demo needs no permission and no car in
+  the room. The rules behind it are real: the store refuses a pickup or a delivery without a photo of all
+  six sides and the customer's code.
 - The maps are drawn, not real. Real map tiles come over the network, and this demo makes no network calls.
   Tracking runs on the logo itself, as page 20 of the brand book shows: the workshop is at the tip of the
   G and the customer is its dot.

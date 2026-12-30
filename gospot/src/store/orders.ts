@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { fees, freshDemo } from '@/data/seed';
+import { carSpots, fees, freshDemo } from '@/data/seed';
 import { currentActor } from '@/store/session';
 import type {
   Actor,
@@ -11,6 +11,7 @@ import type {
   IssueTag,
   Order,
   OrderStatus,
+  Photo,
   Place,
   Role,
   Vehicle,
@@ -39,6 +40,28 @@ export const moves: Record<OrderStatus, Partial<Record<OrderStatus, Role>>> = {
   cancelled: {},
 };
 
+/**
+ * The two moments the car changes hands, by the status they happen in. Each needs a photo of every side
+ * and the code the customer is holding.
+ */
+export const handovers: Partial<
+  Record<OrderStatus, { stage: 'pickup' | 'delivery'; code: 'pickupCode' | 'deliveryCode' }>
+> = {
+  en_route_pickup: { stage: 'pickup', code: 'pickupCode' },
+  returning: { stage: 'delivery', code: 'deliveryCode' },
+};
+
+/** The photos of the handover going on right now. */
+const handoverPhotos = ({ status, photos }: Order) =>
+  photos.filter(({ stage }) => stage === handovers[status]?.stage);
+
+/** The sides of the car still to be photographed, in walking order. */
+export const sidesLeft = (order: Order) =>
+  carSpots.filter((spot) => !handoverPhotos(order).some((photo) => photo.spot === spot));
+
+/** The first photo means the employee is standing next to the car. */
+export const hasArrived = (order: Order) => handoverPhotos(order).length > 0;
+
 /** Null when it went through, or the sentence to show when it did not. */
 export type Refusal = string | null;
 
@@ -53,6 +76,10 @@ export interface PickupRequest {
 export interface MoveDetails {
   /** For `awaiting_approval`. The total is worked out here, never typed in. */
   inspection?: Omit<Inspection, 'total'>;
+  /** For `awaiting_approval`: pictures of what was found, each named after the line it belongs to. */
+  photos?: Omit<Photo, 'stage'>[];
+  /** For `picked_up` and `delivered`: the code the customer read out. */
+  code?: string;
 }
 
 interface OrdersState {
@@ -63,6 +90,8 @@ interface OrdersState {
 
   request: (input: PickupRequest) => Refusal;
   move: (orderId: string, to: OrderStatus, details?: MoveDetails) => Refusal;
+  /** Keeps the photo of one side of the car during a handover. A second one takes its place. */
+  takePhoto: (orderId: string, spot: string) => Refusal;
   saveCustomer: (id: string, details: { name: string; phone: string; vehicle: Vehicle }) => void;
   /** Puts the demo back to its first minute. */
   restart: () => void;
@@ -79,6 +108,10 @@ const sum = (items: { amount: number }[]) => items.reduce((total, item) => total
 const newCode = () => String(1000 + Math.floor(Math.random() * 9000));
 
 const NOT_NOW = 'هالخطوة مو متاحة الحين.';
+const NOT_YOURS = 'هالطلب مو لك.';
+
+const isTheirs = (order: Order, me: Actor) =>
+  me.id === (me.role === 'customer' ? order.customerId : order.employeeId);
 
 function refuse(orders: Order[], order: Order, to: OrderStatus, me: Actor, details: MoveDetails): Refusal {
   if (moves[order.status][to] !== me.role) return NOT_NOW;
@@ -87,7 +120,14 @@ function refuse(orders: Order[], order: Order, to: OrderStatus, me: Actor, detai
     const busy = orders.some((other) => other.employeeId === me.id && isOpen(other));
     return busy ? 'معك طلب مفتوح. خلّصه أول، وبعدها خذ غيره.' : null;
   }
-  if (me.id !== (me.role === 'customer' ? order.customerId : order.employeeId)) return 'هالطلب مو لك.';
+  if (!isTheirs(order, me)) return NOT_YOURS;
+
+  const handover = handovers[order.status];
+  if (handover && me.role === 'employee') {
+    if (sidesLeft(order).length) return 'صوّر السيارة من كل الجهات أول.';
+    if (details.code?.length !== 4) return 'اكتب الرمز كامل، 4 أرقام.';
+    if (details.code !== order[handover.code]) return 'الرمز غلط. خذه من العميل مرة ثانية.';
+  }
 
   if (to === 'awaiting_approval') {
     const { summary, lineItems } = details.inspection ?? { summary: '', lineItems: [] };
@@ -107,7 +147,13 @@ function consequences(order: Order, to: OrderStatus, me: Actor, at: number, deta
       const found = details.inspection!;
       const { transportFee, inspectionFee } = found;
       const total = sum(found.lineItems) + transportFee + inspectionFee;
-      return { inspection: { ...found, total }, transportFee, inspectionFee };
+      const photos = (details.photos ?? []).map((photo): Photo => ({ ...photo, stage: 'inspection' }));
+      return {
+        inspection: { ...found, total },
+        photos: [...order.photos, ...photos],
+        transportFee,
+        inspectionFee,
+      };
     }
     case 'approved':
       return { approval: { decision: to, at }, repairTotal: sum(order.inspection!.lineItems) };
@@ -182,6 +228,20 @@ export const useOrders = create<OrdersState>()(
           events: [...order.events, { status: to, at, actor: me }],
         };
         set({ orders: orders.map((other) => (other === order ? moved : other)) });
+        return null;
+      },
+
+      takePhoto: (orderId, spot) => {
+        const me = currentActor();
+        const { orders } = get();
+        const order = orders.find(({ id }) => id === orderId);
+        const stage = order && handovers[order.status]?.stage;
+        if (!stage || me?.role !== 'employee') return NOT_NOW;
+        if (!isTheirs(order, me)) return NOT_YOURS;
+
+        const others = order.photos.filter((photo) => photo.stage !== stage || photo.spot !== spot);
+        const photographed = { ...order, photos: [...others, { stage, spot, at: Date.now() }] };
+        set({ orders: orders.map((other) => (other === order ? photographed : other)) });
         return null;
       },
 

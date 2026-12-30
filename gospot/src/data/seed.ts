@@ -26,14 +26,17 @@ export const issues = [
 /** In riyals. The customer sees these before asking for a pickup. */
 export const fees = { transport: 50, flatbed: 150, inspection: 30 } as const;
 
-/** What the workshop finds most. Picking one fills in its price and the sentence the customer reads. */
+/**
+ * What the workshop finds most. Picking one fills in its price and the sentence the customer reads. `on`
+ * is where it sits on the car, in the units of the kit's drawing, for its photo.
+ */
 export const commonRepairs = [
-  { label: 'فحمات', amount: 180, finding: 'الفحمات الأمامية منتهية. لازم تتغير، والفرامل الخلفية سليمة.' },
-  { label: 'زيت وفلتر', amount: 210, finding: 'الزيت محروق. لازم يتغير هو والفلتر.' },
-  { label: 'بطارية', amount: 350, finding: 'البطارية ضعيفة. ما تمسك الشحن، ولازم تتبدل.' },
-  { label: 'إطار', amount: 280, finding: 'فيه إطار منتهي. لازم يتبدل، والباقي سليم.' },
-  { label: 'فلتر هواء', amount: 90, finding: 'فلتر الهواء مسدود. لازم يتغير.' },
-  { label: 'مكيف', amount: 150, finding: 'المكيف ناقص فريون. يحتاج تعبئة.' },
+  { label: 'فحمات', amount: 180, on: [19, -19], finding: 'الفحمات الأمامية منتهية. لازم تتغير، والفرامل الخلفية سليمة.' },
+  { label: 'زيت وفلتر', amount: 210, on: [0, -31], finding: 'الزيت محروق. لازم يتغير هو والفلتر.' },
+  { label: 'بطارية', amount: 350, on: [10, -31], finding: 'البطارية ضعيفة. ما تمسك الشحن، ولازم تتبدل.' },
+  { label: 'إطار', amount: 280, on: [-19, 25], finding: 'فيه إطار منتهي. لازم يتبدل، والباقي سليم.' },
+  { label: 'فلتر هواء', amount: 90, on: [-10, -31], finding: 'فلتر الهواء مسدود. لازم يتغير.' },
+  { label: 'مكيف', amount: 150, on: [0, -12], finding: 'المكيف ناقص فريون. يحتاج تعبئة.' },
 ] as const;
 
 /** Where to stand for each photo, walking round the car from the front. Six, as in the brand kit. */
@@ -47,7 +50,7 @@ export const carSpots = [
 ] as const;
 
 export const workshop: Place = {
-  address: 'الورشة، الصناعية القديمة، الرياض',
+  address: 'ورشة الصناعية، الرياض',
   lat: 24.647,
   lng: 46.743,
 };
@@ -108,7 +111,7 @@ interface Sketch {
   age: number;
   /** What happened after that, in minutes from the request. */
   steps?: [OrderStatus, number][];
-  found?: { summary: string; lineItems: LineItem[] };
+  found?: { summary: string; lineItems: LineItem[]; photos?: string[] };
 }
 
 /** Works out everything that follows from the steps, so a sample order can never contradict itself. */
@@ -126,7 +129,8 @@ function draw(sketch: Sketch, now: number): Order {
 
   const transportFee = needsFlatbed ? fees.flatbed : fees.transport;
   const inspectionFee = fees.inspection;
-  const repair = sketch.found?.lineItems.reduce((sum, item) => sum + item.amount, 0) ?? 0;
+  const { photos: foundPhotos = [], ...found } = sketch.found ?? { summary: '', lineItems: [] };
+  const repair = found.lineItems.reduce((sum, item) => sum + item.amount, 0);
   const approvedAt = at('approved');
   const declinedAt = at('declined');
 
@@ -148,11 +152,15 @@ function draw(sketch: Sketch, now: number): Order {
         : { role: 'employee', id: employeeId! },
     })),
     ...(sketch.found && {
-      inspection: { ...sketch.found, transportFee, inspectionFee, total: repair + transportFee + inspectionFee },
+      inspection: { ...found, transportFee, inspectionFee, total: repair + transportFee + inspectionFee },
     }),
     ...(approvedAt && { approval: { decision: 'approved', at: approvedAt } }),
     ...(declinedAt && { approval: { decision: 'declined', at: declinedAt } }),
-    photos: [...around('pickup', at('picked_up')), ...around('delivery', at('delivered'))],
+    photos: [
+      ...around('pickup', at('picked_up')),
+      ...foundPhotos.map((spot) => ({ stage: 'inspection' as const, spot, at: at('awaiting_approval')! - MINUTE })),
+      ...around('delivery', at('delivered')),
+    ],
     pickupCode: sketch.codes[0],
     deliveryCode: sketch.codes[1],
     transportFee,
@@ -208,6 +216,7 @@ const sketches: Sketch[] = [
     found: {
       summary: 'الفحمات الأمامية منتهية. لازم تتغير، والفرامل الخلفية سليمة.',
       lineItems: [{ label: 'القطعة والتركيب', amount: 180 }],
+      photos: ['فحمات'],
     },
   },
   {

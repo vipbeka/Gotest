@@ -1,6 +1,7 @@
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 
 import { ErrorBoundary } from '../app/_layout';
+import { carSpots } from '@/data/seed';
 import { moves } from '@/store/orders';
 import { screenFor } from '@/status';
 import type { OrderStatus } from '@/types';
@@ -71,6 +72,22 @@ test('every employee screen at every status', async () => {
     if (status !== 'requested') expect(screen).toHavePathname(`/employee/${screenFor(status)}`);
     expectArabicOnly();
   }
+});
+
+test('the photo step, the camera and the code step', async () => {
+  await openAs('employee', 'e2', '/employee/active');
+  await press('وصلت للعميل');
+  expectArabicOnly();
+  await press('افتح الكاميرا');
+  for (const spot of carSpots) {
+    expect(screen.getByText(spot)).toBeOnTheScreen();
+    expectArabicOnly();
+    await press('صوّر');
+  }
+  expectArabicOnly();
+  await press('رمز الاستلام');
+  await press('استلمت السيارة');
+  expectArabicOnly();
 });
 
 test('employee/queue, busy and free', async () => {

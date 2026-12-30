@@ -52,7 +52,7 @@ interface ScreenProps {
   /** Same place, but takes whatever height is left: a map, a code, a price. */
   hero?: ReactNode;
   /** Sand for forms and lists, white under a map, coral only for the price decision. */
-  sheet?: 'sand' | 'white' | 'coral';
+  sheet?: 'sand' | 'white' | 'coral' | 'yellow';
   /** Always in view. Without children above it, it is the sheet. */
   footer?: ReactNode;
   children?: ReactNode;

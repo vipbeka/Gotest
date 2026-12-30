@@ -1,6 +1,6 @@
 import { workshop } from '@/data/seed';
 import { minutes, money, plateOf } from '@/format';
-import { amountDue } from '@/store/orders';
+import { amountDue, hasArrived } from '@/store/orders';
 import type { Order, OrderStatus } from '@/types';
 
 export const steps = ['اطلب الاستلام', 'في الطريق', 'ينتظر قرارك', 'خلصت'] as const;
@@ -31,13 +31,16 @@ export const beforePickup: OrderStatus[] = ['requested', 'assigned', 'en_route_p
 /** What the customer reads at every status, in the book's voice: short, clear, the main thing first. */
 export function customerView(order: Order, employee: string): { title: string; body: string } {
   const repaired = order.approval?.decision === 'approved';
+  const arrived = hasArrived(order);
   switch (order.status) {
     case 'requested':
       return { title: 'ندوّر لك موظف', body: 'أول ما ياخذ طلبك أحد نعلّمك.' };
     case 'assigned':
       return { title: 'لقينا لك موظف', body: `${employee} بيطلع لك بعد شوي.` };
     case 'en_route_pickup':
-      return { title: 'جايينك', body: `${employee} في الطريق لك.` };
+      return arrived
+        ? { title: 'وصلنا عندك', body: `${employee} يصوّر السيارة قبل يتحرك.` }
+        : { title: 'جايينك', body: `${employee} في الطريق لك.` };
     case 'picked_up':
       return { title: 'سيارتك معنا', body: 'وهي في الطريق للورشة.' };
     case 'at_workshop':
@@ -57,13 +60,14 @@ export function customerView(order: Order, employee: string): { title: string; b
     case 'ready_for_return':
       return { title: 'جاهزة ترجع لك', body: 'بتطلع من الورشة بعد شوي.' };
     case 'returning':
+      if (arrived) return { title: 'سيارتك عند الباب', body: 'شيّك عليها، وأعط الموظف الرمز.' };
       return {
         title: 'راجعة لك',
         body: repaired ? 'خلصت الصيانة، وهي في الطريق.' : 'بدون إصلاح مثل ما طلبت، وهي في الطريق.',
       };
     case 'delivered':
     case 'closed':
-      return { title: 'سيارتك عند الباب', body: 'خلصنا، ونشوفك على خير.' };
+      return { title: 'سيارتك معك', body: 'خلصنا، ونشوفك على خير.' };
     case 'cancelled':
       return { title: 'ألغينا الطلب', body: 'ما عليك أي مبلغ.' };
   }
@@ -149,16 +153,20 @@ export function screenFor(status: OrderStatus): JobScreenName {
   return goingBack.includes(status) ? 'deliver' : 'active';
 }
 
+/** The last two minutes are not worth counting, and at zero they are there. */
+const say = (left: number, away: string, close: string, there = close) =>
+  left > 2 ? away : left > 0 ? close : there;
+const eta = (left: number) => (left > 2 ? minutes(left) : left > 0 ? 'قريب' : undefined);
+
 /** The one fact an employee needs at every status: where to go, what to repair or what is owed. */
 export function jobFact(order: Order, minutesLeft: number | null): Fact {
   const { status, pickup, returnPoint, inspection, approval } = order;
   if (minutesLeft !== null) {
-    const near = minutesLeft <= 2;
     const to = status === 'picked_up' ? workshop : status === 'returning' ? returnPoint : pickup;
     return {
-      title: near ? 'قربت توصل' : 'توصل بعد',
+      title: say(minutesLeft, 'توصل بعد', 'قربت توصل', 'وصلت'),
       note: to.address,
-      value: near ? 'قريب' : minutes(minutesLeft),
+      value: eta(minutesLeft),
     };
   }
   switch (status) {
@@ -198,16 +206,23 @@ export interface Fact {
   value?: string;
 }
 
-/** Who or what is arriving, and when. Null while nothing is on the road. */
+/** Who or what is arriving at the customer, and when. Null while nothing is on the road. */
 export function arrival({ status, pickup, returnPoint }: Order, minutesLeft: number | null): Fact | null {
   if (minutesLeft === null) return null;
-  const near = minutesLeft <= 2;
-  const value = near ? 'قريب' : minutes(minutesLeft);
+  const value = eta(minutesLeft);
   if (status === 'picked_up') {
-    return { title: near ? 'سيارتك قريبة من الورشة' : 'توصل الورشة بعد', value };
+    return { title: say(minutesLeft, 'توصل الورشة بعد', 'سيارتك قريبة من الورشة'), value };
   }
   if (status === 'returning') {
-    return { title: near ? 'سيارتك قريبة منك' : 'توصلك بعد', value, note: returnPoint.address };
+    return {
+      title: say(minutesLeft, 'توصلك بعد', 'سيارتك قريبة منك', 'سيارتك عندك'),
+      note: returnPoint.address,
+      value,
+    };
   }
-  return { title: near ? 'الموظف قريب منك' : 'يوصلك بعد', value, note: pickup.address };
+  return {
+    title: say(minutesLeft, 'يوصلك بعد', 'الموظف قريب منك', 'الموظف عندك'),
+    note: pickup.address,
+    value,
+  };
 }

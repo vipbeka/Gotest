@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { JourneyMap } from '@/components/JourneyMap';
+import { PhotoThumbs } from '@/components/PhotoStrip';
 import { Receipt, Total } from '@/components/Receipt';
 import { Screen } from '@/components/Screen';
 import { withOrder } from '@/components/withOrder';
@@ -26,6 +27,7 @@ function Price({ order }: { order: Order }) {
 
   // The first sentence is the finding. The rest explains it.
   const [finding, ...rest] = inspection.summary.split(/(?<=\.)\s+/);
+  const photos = order.photos.filter(({ stage }) => stage === 'inspection');
   const ifDeclined = money(inspection.transportFee + inspection.inspectionFee);
 
   return (
@@ -41,6 +43,7 @@ function Price({ order }: { order: Order }) {
             <View style={styles.words}>
               <AppText variant="subtitle">{finding!.replace(/\.$/, '')}</AppText>
               {rest.length > 0 && <AppText soft>{rest.join(' ')}</AppText>}
+              {photos.length > 0 && <PhotoThumbs photos={photos} />}
             </View>
             {!approval && <JourneyMap order={order} style={styles.map} />}
           </View>

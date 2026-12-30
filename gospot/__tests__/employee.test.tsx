@@ -1,16 +1,21 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
-import { places } from '@/data/seed';
+import { carSpots, places } from '@/data/seed';
 import { moves, useOrders } from '@/store/orders';
 import { jobs } from '@/status';
 import type { OrderStatus } from '@/types';
-import { be, choose, find, freshPhone, go, openAs, orders, place, press } from '../testing/app';
+import { be, choose, find, freshPhone, go, openAs, orders, photograph, place, press } from '../testing/app';
 
 beforeEach(freshPhone);
 
 const see = (text: string | RegExp) => expect(screen.getByText(text)).toBeOnTheScreen();
 const seeNo = (text: string | RegExp) => expect(screen.queryByText(text)).toBeNull();
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
+
+const photographAs = (employee: string, id: string) => {
+  be('employee', employee);
+  photograph(id);
+};
 
 /** The customer answers on their own phone. */
 const answer = (id: string, decision: 'approved' | 'declined') =>
@@ -67,10 +72,67 @@ describe('the queue', () => {
   });
 });
 
+/** Photographs the car, then types the code the customer reads out, all through the screens. */
+const handOver = async (code: string, codeName: string, done: string) => {
+  await press('وصلت للعميل');
+  see('0 من 6');
+  await press('افتح الكاميرا');
+  for (const spot of carSpots) {
+    see(spot);
+    await press('صوّر');
+  }
+  see('6 من 6');
+  await press(codeName);
+  await type(codeName, code);
+  await press(done);
+};
+
+describe('handing over', () => {
+  test('the dots count, the camera follows the car round, and leaving keeps what was taken', async () => {
+    await openAs('employee', 'e2', '/employee/active');
+    await press('وصلت للعميل');
+    see('باقي المقدمة');
+    await press('افتح الكاميرا');
+    for (let i = 1; i <= 4; i++) {
+      see(`صورة ${i} من 6`);
+      await press('صوّر');
+    }
+    // Two pills say رجوع now: the camera's own is the last one.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'رجوع' }).at(-1)!);
+    see('باقي الجهة اليسرى');
+    see('4 من 6');
+    await press('رجوع');
+    see('وصلت');
+    await press('كمّل');
+    see('4 من 6');
+    expect(find('1044').photos).toHaveLength(4);
+  });
+
+  test('a wrong code blocks the step and says so', async () => {
+    photographAs('e2', '1044');
+    await openAs('employee', 'e2', '/employee/active');
+    await press('رمز الاستلام');
+    await type('رمز الاستلام', '4826'); // the delivery code, too early
+    await press('استلمت السيارة');
+    expect(screen.getByRole('alert')).toHaveTextContent('الرمز غلط. خذه من العميل مرة ثانية.');
+    expect(screen.getByLabelText('رمز الاستلام').props.value).toBe('');
+    expect(find('1044').status).toBe('en_route_pickup');
+    await type('رمز الاستلام', '٥٢٨١');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await press('استلمت السيارة');
+    see('السيارة معك');
+    expect(find('1044').status).toBe('picked_up');
+  });
+});
+
 describe('a whole job', () => {
   const start = async () => {
     await openAs('employee', 'e1', '/employee/queue');
-    for (const label of ['خذ الطلب', 'تحركت للعميل', 'استلمت السيارة', 'وصلت الورشة', 'ابدأ الفحص']) await press(label);
+    await press('خذ الطلب');
+    await press('تحركت للعميل');
+    await handOver('3907', 'رمز الاستلام', 'استلمت السيارة');
+    await press('وصلت الورشة');
+    await press('ابدأ الفحص');
     expect(screen).toHavePathname('/employee/inspection');
     await choose('checkbox', 'فحمات');
     await press('أرسل السعر للعميل');
@@ -80,7 +142,9 @@ describe('a whole job', () => {
     expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel ?? '')).toHaveLength(2);
   };
   const finish = async () => {
-    for (const label of ['تحركت للعميل', 'سلّمت السيارة', 'اقفل الطلب']) await press(label);
+    await press('تحركت للعميل');
+    await handOver('6152', 'رمز التسليم', 'سلّمت السيارة');
+    await press('اقفل الطلب');
     see('خلص الطلب');
     expect(screen).toHavePathname('/employee/deliver');
     await press('ارجع للطلبات');
@@ -149,6 +213,15 @@ describe('the inspection', () => {
     expect(screen.getByLabelText('وش لقيت؟').props.value).toBe('البطارية ضعيفة. ما تمسك الشحن، ولازم تتبدل.');
     await press('احذف البند 1');
     see('80 ر.س');
+  });
+
+  test('a photo of what was found goes to the customer with the price', async () => {
+    await choose('checkbox', 'فحمات');
+    await press('صوّر فحمات');
+    await press('صوّر');
+    expect(screen.queryByRole('button', { name: 'صوّر فحمات' })).toBeNull();
+    await press('أرسل السعر للعميل');
+    expect(find('1042').photos.filter(({ stage }) => stage === 'inspection').at(-1)).toMatchObject({ spot: 'فحمات' });
   });
 
   test('changed fees reach the customer, and a line left blank does not', async () => {

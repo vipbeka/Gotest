@@ -1,38 +1,18 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { CarArt } from '@/components/brand/Car';
-import { carSpots } from '@/data/seed';
+import { Icon } from '@/components/brand/Icon';
+import { CarPhoto } from '@/components/CarPhoto';
+import { Ground } from '@/components/Ground';
 import { colors, space } from '@/theme';
 import type { Photo } from '@/types';
 
 const SIDE = 112;
-/** How much of the car fits in one picture, and where each one points, in the car's own units. */
-const FRAME = 70;
-const aims = [
-  [0, -34],
-  [16, -24],
-  [16, 26],
-  [0, 36],
-  [-16, 26],
-  [-16, -24],
-] as const;
+const THUMB = 64;
 
-/** Stands in for a real photo: the kit's car on its road, seen from where the employee stood. */
-function CarPhoto({ spot }: { spot: string }) {
-  const [x, y] = aims[carSpots.findIndex((name) => name === spot)] ?? aims[0];
-  return (
-    <Svg width={SIDE} height={SIDE} viewBox={`${x - FRAME / 2} ${y - FRAME / 2} ${FRAME} ${FRAME}`}>
-      <Rect x={-60} y={-80} width={120} height={160} fill={colors.sandDark} />
-      <Rect x={-34} y={-80} width={68} height={160} fill={colors.road} />
-      <CarArt color="white" />
-    </Svg>
-  );
-}
-
-/** The photos of one stage, in the order they were taken. */
-export function PhotoStrip({ title, photos }: { title: string; photos: Photo[] }) {
+/** Tiles in a row that runs to both edges of the screen, so it is clear there is more to see. */
+export function Strip({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
       <AppText variant="subtitle">{title}</AppText>
@@ -41,29 +21,84 @@ export function PhotoStrip({ title, photos }: { title: string; photos: Photo[] }
         showsHorizontalScrollIndicator={false}
         style={styles.strip}
         contentContainerStyle={styles.content}>
-        {photos.map(({ spot, at }) => (
-          <View key={at} accessible accessibilityRole="image" accessibilityLabel={spot} style={styles.photo}>
-            <View style={styles.frame}>
-              <CarPhoto spot={spot} />
-            </View>
-            <AppText variant="note" center>
-              {spot}
-            </AppText>
-          </View>
-        ))}
+        {children}
       </ScrollView>
     </View>
   );
 }
 
+function Frame({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <Ground name="white" style={[styles.frame, { width: size, height: size }]}>
+      {children}
+    </Ground>
+  );
+}
+
+/** One photo with its name under it. */
+function PhotoTile({ spot }: { spot: string }) {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={spot} style={styles.tile}>
+      <Frame size={SIDE}>
+        <CarPhoto spot={spot} size={SIDE} />
+      </Frame>
+      <AppText variant="note" center numberOfLines={1}>
+        {spot}
+      </AppText>
+    </View>
+  );
+}
+
+/** The place for a photo that is not taken yet, and the photo once it is. */
+export function PhotoSlot({ spot, taken, onTake }: { spot: string; taken: boolean; onTake: () => void }) {
+  if (taken) return <PhotoTile spot={spot} />;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`صوّر ${spot}`} onPress={onTake} style={styles.tile}>
+      <Frame size={SIDE}>
+        <Icon name="camera" size={40} />
+      </Frame>
+      <AppText variant="note" center numberOfLines={1}>
+        {spot}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Small ones without names, to sit beside the words that explain them. */
+export function PhotoThumbs({ photos }: { photos: Photo[] }) {
+  return (
+    <View style={styles.thumbs}>
+      {photos.map(({ spot }, i) => (
+        <View key={i} accessible accessibilityRole="image" accessibilityLabel={spot}>
+          <Frame size={THUMB}>
+            <CarPhoto spot={spot} size={THUMB} />
+          </Frame>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The photos of one stage, in the order they were taken. */
+export function PhotoStrip({ title, photos }: { title: string; photos: Photo[] }) {
+  return (
+    <Strip title={title}>
+      {photos.map(({ spot }, i) => (
+        <PhotoTile key={i} spot={spot} />
+      ))}
+    </Strip>
+  );
+}
+
 const styles = StyleSheet.create({
   group: { gap: 10 },
-  // Runs to both edges of the screen, so it is clear there is more to see.
   strip: { marginHorizontal: -space.page },
   content: { gap: 10, paddingHorizontal: space.page },
-  photo: { width: SIDE, gap: 6 },
+  tile: { width: SIDE, gap: 6 },
+  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
   frame: {
-    height: SIDE,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 16,
     borderWidth: 2,
     borderColor: colors.sandDark,

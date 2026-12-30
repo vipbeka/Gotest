@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { customers, employees, freshDemo, places } from '@/data/seed';
-import { amountDue, isOpen, moves, useOrders, type MoveDetails } from '@/store/orders';
+import { carSpots, customers, employees, freshDemo, places } from '@/data/seed';
+import { amountDue, hasArrived, isOpen, moves, sidesLeft, useOrders, type MoveDetails } from '@/store/orders';
 import type { OrderStatus, Role } from '@/types';
-import { be, find, freshPhone, orders, place } from '../testing/app';
+import { be, find, freshPhone, orders, photograph, place } from '../testing/app';
 
 // Time stands still unless a test moves it, so recorded moments can be compared exactly.
 jest.useFakeTimers();
@@ -98,7 +98,9 @@ describe('state machine', () => {
     for (const [role, to] of walk) {
       jest.setSystemTime(Date.now() + 60_000);
       be(role, role === 'customer' ? 'c1' : 'e1');
-      expect(move(id, to, { inspection })).toBeNull();
+      if (to === 'picked_up' || to === 'delivered') photograph(id);
+      const code = to === 'picked_up' ? find(id).pickupCode : find(id).deliveryCode;
+      expect(move(id, to, { inspection, code })).toBeNull();
       expect(find(id).status).toBe(to);
     }
 
@@ -150,6 +152,82 @@ describe('one open order per employee', () => {
     expect(move('1044', 'picked_up')).toBe('هالطلب مو لك.');
     be('customer', 'c1');
     expect(move('1042', 'approved')).toBe('هالطلب مو لك.');
+  });
+});
+
+describe.each([
+  ['pickup', 'en_route_pickup', 'picked_up', 'pickupCode', 'deliveryCode'],
+  ['delivery', 'returning', 'delivered', 'deliveryCode', 'pickupCode'],
+] as const)('handing over at %s', (stage, from, to, rightCode, otherCode) => {
+  beforeEach(() => {
+    place('1044', from, { photos: [] });
+    be('employee', 'e2');
+  });
+  const stays = () => expect(find('1044').status).toBe(from);
+
+  test('needs a photo of every side', () => {
+    const code = find('1044')[rightCode];
+    const noPhotos = 'صوّر السيارة من كل الجهات أول.';
+    expect(move('1044', to, { code })).toBe(noPhotos);
+    photograph('1044', carSpots.slice(0, 5));
+    expect(sidesLeft(find('1044'))).toEqual(['اليسار من قدام']);
+    expect(move('1044', to, { code })).toBe(noPhotos);
+    stays();
+    photograph('1044', carSpots.slice(5));
+    expect(move('1044', to, { code })).toBeNull();
+    expect(find('1044').photos.map((photo) => photo.stage)).toEqual(Array(6).fill(stage));
+  });
+
+  test('needs the right code, and a wrong one changes nothing', () => {
+    photograph('1044');
+    const order = find('1044');
+    expect(move('1044', to)).toBe('اكتب الرمز كامل، 4 أرقام.');
+    expect(move('1044', to, { code: order[rightCode].slice(0, 3) })).toBe('اكتب الرمز كامل، 4 أرقام.');
+    for (const code of ['0000', order[otherCode]]) {
+      expect(move('1044', to, { code })).toBe('الرمز غلط. خذه من العميل مرة ثانية.');
+    }
+    expect(find('1044')).toBe(order);
+    expect(move('1044', to, { code: order[rightCode] })).toBeNull();
+    expect(find('1044').status).toBe(to);
+  });
+});
+
+describe('photos', () => {
+  const shoot = (id: string, spot = 'المقدمة') => useOrders.getState().takePhoto(id, spot);
+
+  test('can only be taken by the employee who has the order, while it changes hands', () => {
+    be('employee', 'e1');
+    expect(shoot('1044')).toBe('هالطلب مو لك.');
+    be('customer', 'c2');
+    expect(shoot('1044')).toEqual(expect.any(String));
+    be('employee', 'e2');
+    for (const status of all.filter((s) => s !== 'en_route_pickup' && s !== 'returning')) {
+      place('1044', status);
+      expect(shoot('1044')).toEqual(expect.any(String));
+    }
+    expect(find('1044').photos).toEqual([]);
+  });
+
+  test('the first one says the employee has arrived, and a second of the same side replaces it', () => {
+    be('employee', 'e2');
+    expect(hasArrived(find('1044'))).toBe(false);
+    shoot('1044');
+    jest.setSystemTime(Date.now() + 5000);
+    shoot('1044');
+    expect(hasArrived(find('1044'))).toBe(true);
+    expect(find('1044').photos).toEqual([{ stage: 'pickup', spot: 'المقدمة', at: Date.now() }]);
+  });
+
+  test('the ones from the inspection are kept with the price', () => {
+    place('1042', 'inspecting', { photos: [] });
+    be('employee', 'e3');
+    move('1042', 'awaiting_approval', { inspection, photos: [{ spot: 'فحمات أمامية', at: 5 }] });
+    expect(find('1042').photos).toEqual([{ stage: 'inspection', spot: 'فحمات أمامية', at: 5 }]);
+  });
+
+  test('the customer can still cancel before the car is handed over', () => {
+    be('customer', 'c2');
+    expect(move('1044', 'cancelled')).toBeNull();
   });
 });
 

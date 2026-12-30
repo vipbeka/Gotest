@@ -233,7 +233,7 @@ export function JourneyMap({ order, style }: JourneyMapProps) {
               </>
             ) : (
               <AppText variant="label" center maxFontSizeMultiplier={1}>
-                قريب
+                {minutesLeft ? 'قريب' : 'وصلنا'}
               </AppText>
             )}
           </Ground>

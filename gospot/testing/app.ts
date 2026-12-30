@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type Href } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { carSpots } from '@/data/seed';
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
 import type { Order, OrderStatus, Role } from '@/types';
@@ -24,6 +25,10 @@ export const find = (id: string) => orders().find((order) => order.id === id)!;
 /** Puts an order straight into a status, as if it had been walked there. */
 export const place = (id: string, status: OrderStatus, patch: Partial<Order> = {}) =>
   useOrders.setState({ orders: orders().map((o) => (o.id === id ? { ...o, status, ...patch } : o)) });
+
+/** Photographs these sides of the car, straight in the store. All six unless told otherwise. */
+export const photograph = (id: string, spots: readonly string[] = carSpots) =>
+  spots.forEach((spot) => expect(useOrders.getState().takePhoto(id, spot)).toBeNull());
 
 export const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 export const choose = (role: 'radio' | 'checkbox', name: string | RegExp) =>

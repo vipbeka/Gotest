@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/brand/Icon';
 import { Button } from '@/components/Button';
+import { Camera } from '@/components/Camera';
 import { Chips } from '@/components/Chips';
 import { FactRow } from '@/components/FactRow';
 import { Field, FieldGroup, Input } from '@/components/Field';
 import { IssueTags } from '@/components/IssueTags';
+import { PhotoSlot, Strip } from '@/components/PhotoStrip';
 import { Refusal } from '@/components/Refusal';
 import { Screen } from '@/components/Screen';
 import { withJob } from '@/components/withOrder';
@@ -18,13 +20,15 @@ import { jobs } from '@/status';
 import { useOrders } from '@/store/orders';
 import { digitsOnly } from '@/text';
 import { controlHeight, space } from '@/theme';
-import type { Order } from '@/types';
+import type { Moment, Order } from '@/types';
 
 /** A line as it is being typed. The price stays text until it is sent. */
 interface Line {
   key: number;
   label: string;
   amount: string;
+  /** When its photo was taken. */
+  photo?: Moment;
 }
 
 const { title, body, next } = jobs.inspecting;
@@ -39,11 +43,13 @@ function InspectionForm({ order }: { order: Order }) {
   const [check, setCheck] = useState(String(order.inspectionFee));
   const [summary, setSummary] = useState('');
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [shooting, setShooting] = useState<Line | null>(null);
 
   // A line that was added and never filled in is not a mistake worth stopping for.
   const lineItems = lines
     .filter(({ label, amount }) => label.trim() || amount)
     .map(({ label, amount }) => ({ label: label.trim(), amount: Number(amount) }));
+  const named = lines.filter(({ label }) => label.trim());
   const total = lineItems.reduce((sum, { amount }) => sum + amount, Number(transport) + Number(check));
 
   const change = (update: Line[]) => {
@@ -76,6 +82,7 @@ function InspectionForm({ order }: { order: Order }) {
           transportFee: Number(transport),
           inspectionFee: Number(check),
         },
+        photos: named.flatMap(({ label, photo }) => (photo ? [{ spot: label.trim(), at: photo }] : [])),
       }),
     );
 
@@ -130,6 +137,28 @@ function InspectionForm({ order }: { order: Order }) {
         ))}
         <Button kind="quiet" label="أضف بند ثاني" onPress={() => add()} />
       </FieldGroup>
+      {named.length > 0 && (
+        <Strip title="صوّر اللي لقيته">
+          {named.map((line) => (
+            <PhotoSlot
+              key={line.key}
+              spot={line.label.trim()}
+              taken={!!line.photo}
+              onTake={() => setShooting(line)}
+            />
+          ))}
+        </Strip>
+      )}
+      {shooting && (
+        <Camera
+          spot={shooting.label.trim()}
+          onShoot={() => {
+            edit(shooting.key, { photo: Date.now() });
+            setShooting(null);
+          }}
+          onClose={() => setShooting(null)}
+        />
+      )}
       <FieldGroup label="وش لقيت؟">
         <Input
           accessibilityLabel="وش لقيت؟"
