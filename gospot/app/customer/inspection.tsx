@@ -62,8 +62,8 @@ function Price({ order }: { order: Order }) {
             {/* In the panel, so the sum is in view on any phone before anyone answers. */}
             <Total order={order} />
             <AppText>لو رفضت، تدفع النقل والفحص بس: {ifDeclined}.</AppText>
-            <Button label="أصلحوها" onPress={() => move(order.id, 'approved')} />
-            <Button kind="quiet" label="لا، رجعوها" onPress={() => move(order.id, 'declined')} />
+            <Button label="أصلحوها" sends onPress={() => move(order.id, 'approved')} />
+            <Button kind="quiet" label="لا، رجعوها" sends onPress={() => move(order.id, 'declined')} />
           </>
         )
       }

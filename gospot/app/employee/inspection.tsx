@@ -96,7 +96,7 @@ function InspectionForm({ order }: { order: Order }) {
         <>
           <Refusal reason={refusal} />
           <FactRow title="المجموع" value={money(total)} />
-          <Button label={next!.label} onPress={send} />
+          <Button label={next!.label} sends={lineItems.length > 0 && !!summary.trim()} onPress={send} />
         </>
       }>
       <View style={styles.car}>

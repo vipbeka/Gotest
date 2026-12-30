@@ -94,7 +94,7 @@ export function CodeStep({ order, stage, onBack }: StepProps) {
       footer={
         <>
           <Refusal reason={refusal} />
-          <Button label={label} onPress={handOver} />
+          <Button label={label} sends={code.length === 4} onPress={handOver} />
         </>
       }>
       <FieldGroup label="اكتب الرمز">

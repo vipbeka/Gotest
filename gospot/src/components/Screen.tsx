@@ -9,12 +9,12 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { clearSpace, Logo } from '@/components/brand/Logo';
 import { RevealContext } from '@/components/Field';
 import { Ground } from '@/components/Ground';
+import { BAR, useEdges } from '@/edges';
 import { useSession } from '@/store/session';
 import { radius, space } from '@/theme';
 
@@ -74,7 +74,7 @@ export function Screen({
   footer,
   children,
 }: ScreenProps) {
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   const signOut = useSession((s) => s.signOut);
   const scroll = useRef<ScrollViewInstance>(null);
   const sheetY = useRef(0);
@@ -99,13 +99,11 @@ export function Screen({
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [title]);
 
-  const bottom = Math.max(insets.bottom, 16);
-
   return (
-    <Ground name={ground} style={[styles.fill, { paddingTop: insets.top }]}>
+    <Ground name={ground} style={[styles.fill, { paddingTop: top }]}>
       <StatusBar style={ground === 'asphalt' ? 'light' : 'dark'} />
-      {/* The offset lets the keyboard cover the empty strip that the footer keeps at the bottom. */}
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={-bottom} style={styles.fill}>
+      {/* The offset lets the keyboard cover the strip that the footer keeps clear, all but the last 8. */}
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={8 - bottom} style={styles.fill}>
         <ScrollView
           ref={scroll}
           style={styles.fill}
@@ -129,7 +127,7 @@ export function Screen({
           {children && (
             <Ground
               name={sheet}
-              style={[styles.sheet, !hero && styles.grow, !footer && { paddingBottom: bottom + 8 }]}
+              style={[styles.sheet, !hero && styles.grow, !footer && { paddingBottom: bottom }]}
               onLayout={(e) => (sheetY.current = e.nativeEvent.layout.y)}>
               <RevealContext value={reveal}>{children}</RevealContext>
             </Ground>
@@ -138,7 +136,7 @@ export function Screen({
         {footer && (
           <Ground
             name={sheet}
-            style={[children ? styles.footer : styles.sheet, styles.actions, { paddingBottom: bottom + 8 }]}>
+            style={[children ? styles.footer : styles.sheet, styles.actions, { paddingBottom: bottom }]}>
             {footer}
           </Ground>
         )}
@@ -155,11 +153,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // As tall as the button. The logo's clear space reaches a little past it, above and below.
-    height: 46,
+    // The logo's clear space reaches a little past it, above and below.
+    height: BAR,
     paddingHorizontal: space.page,
   },
-  pill: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 20, borderRadius: radius.button },
+  pill: { minHeight: BAR, justifyContent: 'center', paddingHorizontal: 20, borderRadius: radius.button },
   heading: { paddingHorizontal: space.page, paddingTop: 16, paddingBottom: 20, gap: 2 },
   sheet: {
     paddingHorizontal: space.page,

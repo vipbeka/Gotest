@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type Href } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { SEND_MS } from '@/components/Button';
 import { carSpots } from '@/data/seed';
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
@@ -30,10 +31,17 @@ export const place = (id: string, status: OrderStatus, patch: Partial<Order> = {
 export const photograph = (id: string, spots: readonly string[] = carSpots) =>
   spots.forEach((spot) => expect(useOrders.getState().takePhoto(id, spot)).toBeNull());
 
-export const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+/** Lets this much time go by for the app. */
+export const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+/** Presses a button, and sits out the wait in case it sends something. */
+export async function press(name: string | RegExp) {
+  await fireEvent.press(screen.getByRole('button', { name }));
+  await pass(SEND_MS);
+}
 export const choose = (role: 'radio' | 'checkbox', name: string | RegExp) =>
   fireEvent.press(screen.getByRole(role, { name }));
-export const passSplash = () => act(async () => jest.advanceTimersByTime(3000));
+export const passSplash = () => pass(3000);
 
 /** Opens the whole app at an address and waits for the splash to finish. */
 export async function openApp(initialUrl = '/') {
@@ -46,7 +54,7 @@ export async function openApp(initialUrl = '/') {
 export async function openAs(role: Role, id: string, url: string) {
   be(role, id);
   useSession.setState({ splashDone: true });
-  await renderRouter('./app', { initialUrl: url });
+  return renderRouter('./app', { initialUrl: url });
 }
 
 export const go = (href: string) => act(async () => router.navigate(href as Href));

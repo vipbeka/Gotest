@@ -81,7 +81,7 @@ export default function CustomerSignIn() {
           <StepRoad progress={(step + 1) / steps.length} />
         </View>
       }
-      footer={<Button label={action} onPress={next} />}>
+      footer={<Button label={action} sends onPress={next} />}>
       {/* A swipe back would drop the whole screen, so it only works on the first step. */}
       <Stack.Screen options={{ gestureEnabled: step === 0 }} />
 

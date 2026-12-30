@@ -68,7 +68,8 @@ describe('the queue', () => {
   test('says so when there is nothing to take', async () => {
     await act(async () => place('1045', 'cancelled'));
     await openAs('employee', 'e1', '/employee/queue');
-    see('ما فيه طلبات جديدة الحين.');
+    see('كل الطلبات لها موظف.');
+    see('ما فيه طلبات جديدة');
   });
 });
 
@@ -138,8 +139,8 @@ describe('a whole job', () => {
     await press('أرسل السعر للعميل');
     expect(screen).toHavePathname('/employee/active');
     see('ننتظر رد العميل');
-    // Nothing to press until the customer answers.
-    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel ?? '')).toHaveLength(2);
+    // Nothing to press until the customer answers, besides back, the call and the demo switch.
+    expect(screen.getAllByRole('button')).toHaveLength(3);
   };
   const finish = async () => {
     await press('تحركت للعميل');

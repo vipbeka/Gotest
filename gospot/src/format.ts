@@ -12,7 +12,6 @@ function count(n: number, [one, two, few, many]: [string, string, string, string
 export const minutes = (n: number) => count(n, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة']);
 /** The word alone, for under a large number: 3 دقائق، 12 دقيقة. */
 export const minuteWord = (n: number) => minutes(n).replace(/^\d+ /, '');
-export const photosCount = (n: number) => count(n, ['صورة وحدة', 'صورتين', 'صور', 'صورة']);
 export const ordersCount = (n: number) => count(n, ['طلب واحد', 'طلبين', 'طلبات', 'طلب']);
 
 /** The first name, or nothing while nobody has the order yet. */

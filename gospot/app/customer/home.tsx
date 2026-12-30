@@ -6,6 +6,7 @@ import { Car } from '@/components/brand/Car';
 import { Here } from '@/components/brand/Here';
 import { RoadNetwork } from '@/components/brand/RoadNetwork';
 import { Button } from '@/components/Button';
+import { LeftToRight } from '@/components/LeftToRight';
 import { OpenOrderCard } from '@/components/OpenOrderCard';
 import { RowCard } from '@/components/RowCard';
 import { Screen } from '@/components/Screen';
@@ -22,7 +23,7 @@ const CAR = 42;
 function Around() {
   const [{ width, height }, setSize] = useState({ width: 390, height: 240 });
   return (
-    <View aria-hidden style={styles.around} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+    <LeftToRight aria-hidden style={styles.around} onLayout={(e) => setSize(e.nativeEvent.layout)}>
       {/* It starts on a line of the grid, where every road is cut straight across. */}
       <RoadNetwork width={width} height={height} left={520 - width / 2} top={300} />
       <View>
@@ -31,7 +32,7 @@ function Around() {
       <View style={[styles.nearby, { left: width / 2 - 120 - CAR / 2 }]}>
         <Car color="white" length={CAR} heading={90} />
       </View>
-    </View>
+    </LeftToRight>
   );
 }
 
@@ -97,7 +98,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    direction: 'ltr',
   },
   // Half a grid step down from the top, where the network has a road running across.
   nearby: { position: 'absolute', top: 50 - CAR / 2 },

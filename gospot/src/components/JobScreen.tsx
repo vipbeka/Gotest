@@ -26,7 +26,7 @@ function JobMap({ order, onArrive }: { order: Order; onArrive?: () => void }) {
 
   const action = () => {
     if (onArrive) return <Button label={hasArrived(order) ? 'كمّل' : 'وصلت للعميل'} onPress={onArrive} />;
-    if (next) return <Button label={next.label} onPress={() => move(order.id, next.to)} />;
+    if (next) return <Button label={next.label} sends onPress={() => move(order.id, next.to)} />;
     return !isOpen(order) && <Button label="ارجع للطلبات" onPress={queue} />;
   };
 

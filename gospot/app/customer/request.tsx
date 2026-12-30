@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -13,6 +12,7 @@ import { Refusal } from '@/components/Refusal';
 import { TopPill } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { fees, issues, places } from '@/data/seed';
+import { BAR, useEdges } from '@/edges';
 import { money, plateOf } from '@/format';
 import { useCustomer, useMyOrders } from '@/store/mine';
 import { isOpen, useOrders } from '@/store/orders';
@@ -54,7 +54,7 @@ function CarChoice({ car, checked, busy, onPress }: CarChoiceProps) {
 /** The map stays in place while the questions scroll, so dragging the dot never scrolls the page. */
 export default function RequestPickup() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   const { height } = useWindowDimensions();
   const { vehicles } = useCustomer();
   const open = useMyOrders().filter(isOpen);
@@ -67,7 +67,6 @@ export default function RequestPickup() {
   const [needsFlatbed, setNeedsFlatbed] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
-  const top = Math.max(insets.top, 12);
   const mapHeight = Math.round(height * 0.36);
   const fee = (needsFlatbed ? fees.flatbed : fees.transport) + fees.inspection;
 
@@ -89,7 +88,7 @@ export default function RequestPickup() {
         place={pickup}
         onMove={setPickup}
         height={mapHeight}
-        covered={{ top: top + 46, bottom: radius.sheet }}
+        covered={{ top: top + BAR, bottom: radius.sheet }}
       />
       <View style={[styles.back, { top }]}>
         <TopPill label="رجوع" onPress={() => router.dismissTo('/customer/home')} />
@@ -136,12 +135,13 @@ export default function RequestPickup() {
             />
           </View>
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <View style={[styles.footer, { paddingBottom: bottom }]}>
           <Refusal reason={refusal} />
           <AppText variant="note">
             النقل والفحص {money(fee)}، وما نصلّح شي إلا بموافقتك.
           </AppText>
-          <Button label="تعالوا خذوها" onPress={send} />
+          {/* With nothing chosen there is nothing to send, so the reason shows at once. */}
+          <Button label="تعالوا خذوها" sends={issueTags.length > 0} onPress={send} />
         </View>
       </Ground>
     </Ground>

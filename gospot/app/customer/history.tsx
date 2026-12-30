@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Empty } from '@/components/Empty';
 import { Ground } from '@/components/Ground';
 import { Screen } from '@/components/Screen';
 import { date, money, ordersCount } from '@/format';
@@ -53,7 +54,9 @@ export default function History() {
       {past.map((order) => (
         <PastOrder key={order.id} order={order} />
       ))}
-      {!past.length && <AppText>ما عندك طلبات سابقة. أول طلب يخلص يطلع هنا.</AppText>}
+      {!past.length && (
+        <Empty icon="history" title="ما عندك طلبات سابقة" body="أول طلب يخلص يطلع هنا." />
+      )}
     </Screen>
   );
 }

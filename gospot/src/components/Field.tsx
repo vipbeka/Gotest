@@ -1,5 +1,5 @@
 import { createContext, use, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { colors, controlHeight, placeholderColor, radius, type } from '@/theme';
@@ -42,7 +42,7 @@ export function Input({ style, onBlur, ...rest }: Omit<TextInputProps, 'onFocus'
         setFocused(false);
         onBlur?.(e);
       }}
-      style={[styles.input, focused && styles.focused, style]}
+      style={[styles.input, !rest.multiline && styles.oneLine, focused && styles.focused, style]}
     />
   );
 }
@@ -54,6 +54,15 @@ export function Field({ label, ...input }: { label: string } & Omit<TextInputPro
       <Input accessibilityLabel={label} {...input} />
     </FieldGroup>
   );
+}
+
+// A browser cuts the text of a field to its line, and with it the dots of a final ي. What is typed needs
+// a line as tall as the field, since any shorter one is ignored. The grey example needs to be let out.
+const inBrowser = Platform.OS === 'web';
+if (inBrowser) {
+  const rule = document.createElement('style');
+  rule.textContent = 'input::placeholder { overflow: visible !important }';
+  document.head.append(rule);
 }
 
 const styles = StyleSheet.create({
@@ -73,5 +82,6 @@ const styles = StyleSheet.create({
     outlineStyle: 'solid',
     outlineWidth: 0,
   },
+  oneLine: inBrowser ? { lineHeight: controlHeight } : {},
   focused: { borderColor: colors.asphalt },
 });

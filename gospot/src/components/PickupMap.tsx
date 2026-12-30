@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { Here, HERE_SIZE } from '@/components/brand/Here';
 import { RoadNetwork } from '@/components/brand/RoadNetwork';
+import { LeftToRight } from '@/components/LeftToRight';
 import { places } from '@/data/seed';
 import { colors } from '@/theme';
 import { distance } from '@/trip';
@@ -98,7 +99,7 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
   }));
 
   return (
-    <View
+    <LeftToRight
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="مكان الاستلام"
@@ -119,13 +120,12 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
           <Here />
         </Animated.View>
       </View>
-    </View>
+    </LeftToRight>
   );
 }
 
 const styles = StyleSheet.create({
-  // The map is placed and dragged from the left, so the box itself reads left to right.
-  map: { overflow: 'hidden', direction: 'ltr', backgroundColor: colors.asphalt },
+  map: { overflow: 'hidden', backgroundColor: colors.asphalt },
   // Touches land on the map itself, so their position is always measured from its corner.
   still: { pointerEvents: 'none' },
   pin: { position: 'absolute', left: 0, top: 0 },

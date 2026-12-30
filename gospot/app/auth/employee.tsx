@@ -27,7 +27,7 @@ export default function EmployeeSignIn() {
       subtitle="سجّل دخولك وشف الطلبات."
       onBack={() => router.dismissTo('/')}
       banner={<Lane />}
-      footer={<Button label="ادخل" onPress={() => signIn('employee', employees[0]!.id)} />}>
+      footer={<Button label="ادخل" sends onPress={() => signIn('employee', employees[0]!.id)} />}>
       <Field
         label="البريد الإلكتروني"
         value={email}

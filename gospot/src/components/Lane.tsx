@@ -1,35 +1,52 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Line, Rect } from 'react-native-svg';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 
 import { Car } from '@/components/brand/Car';
 import { colors } from '@/theme';
 
 const LANE = 56;
 
-/** The road runs edge to edge (p.15) with the car on it (p.18). */
-export function Lane() {
+interface RoadProps {
+  height: number;
+  style?: StyleProp<ViewStyle>;
+  /** Whatever drives on it. */
+  children: ReactNode;
+}
+
+/** A stretch of road with its broken line, as wide as the space it is given. */
+export function Road({ height, style, children }: RoadProps) {
   return (
-    <View aria-hidden style={styles.lane}>
-      <Svg width="100%" height={LANE}>
-        <Rect width="100%" height={LANE} fill={colors.asphalt} />
+    <View aria-hidden style={[styles.road, { height }, style]}>
+      <Svg width="100%" height={height} style={StyleSheet.absoluteFill}>
         <Line
           x1={8}
           x2="100%"
-          y1={LANE / 2}
-          y2={LANE / 2}
+          y1={height / 2}
+          y2={height / 2}
           stroke={colors.yellow}
           strokeWidth={4}
           strokeDasharray={[18, 15]}
         />
       </Svg>
-      <View style={styles.car}>
-        <Car color="white" length={72} heading={-90} />
-      </View>
+      {children}
     </View>
   );
 }
 
+/** The road runs edge to edge (p.15) with the car on it (p.18). */
+export function Lane() {
+  return (
+    <Road height={LANE} style={styles.lane}>
+      <View style={styles.car}>
+        <Car color="white" length={72} heading={-90} />
+      </View>
+    </Road>
+  );
+}
+
 const styles = StyleSheet.create({
-  lane: { height: LANE, marginBottom: 24 },
-  car: { position: 'absolute', top: 0, bottom: 0, start: 72, justifyContent: 'center' },
+  road: { justifyContent: 'center', backgroundColor: colors.asphalt, overflow: 'hidden' },
+  lane: { marginBottom: 24 },
+  car: { marginStart: 72, alignItems: 'flex-start' },
 });

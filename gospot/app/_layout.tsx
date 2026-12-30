@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { DemoSwitch } from '@/components/DemoSwitch';
 import { Message } from '@/components/Message';
 import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
@@ -62,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="employee" options={{ animation: 'fade' }} />
         </Stack.Protected>
       </Stack>
+      {__DEV__ && <DemoSwitch />}
     </View>
   );
 }

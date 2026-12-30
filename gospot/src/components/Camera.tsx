@@ -1,12 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { CarPhoto } from '@/components/CarPhoto';
 import { Ground } from '@/components/Ground';
 import { TopPill } from '@/components/Screen';
+import { BAR, useEdges } from '@/edges';
 import { browserDirection } from '@/rtl';
 import { colors, radius, space } from '@/theme';
 
@@ -24,7 +24,7 @@ interface CameraProps {
  * the room.
  */
 export function Camera({ spot, count, onShoot, onClose }: CameraProps) {
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   const { width, height } = useWindowDimensions();
   const size = Math.min(width - 2 * space.page, height * 0.48);
   const flash = useSharedValue(0);
@@ -40,7 +40,7 @@ export function Camera({ spot, count, onShoot, onClose }: CameraProps) {
       <View {...browserDirection} style={styles.fill}>
         <Ground
           name="asphalt"
-          style={[styles.screen, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+          style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}>
           <StatusBar style="light" />
           <View style={styles.bar}>
             <TopPill label="رجوع" onPress={onClose} />
@@ -73,7 +73,7 @@ export function Camera({ spot, count, onShoot, onClose }: CameraProps) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   screen: { flex: 1, paddingHorizontal: space.page, gap: 16 },
-  bar: { flexDirection: 'row', height: 46 },
+  bar: { flexDirection: 'row', height: BAR },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   finder: { borderRadius: radius.sheet, overflow: 'hidden', borderWidth: 3, borderColor: colors.white },
   flash: { backgroundColor: colors.white, pointerEvents: 'none' },

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Empty } from '@/components/Empty';
 import { Ground } from '@/components/Ground';
 import { IssueTags } from '@/components/IssueTags';
 import { Lane } from '@/components/Lane';
@@ -45,7 +46,7 @@ function NewOrder({ order, blocked }: { order: Order; blocked: boolean }) {
       </View>
       <IssueTags order={order} />
       {blocked && <Refusal reason={refusal} />}
-      <Button label="خذ الطلب" blocked={blocked} onPress={accept} />
+      <Button label="خذ الطلب" blocked={blocked} sends={!blocked} onPress={accept} />
     </Ground>
   );
 }
@@ -57,12 +58,13 @@ export default function EmployeeQueue() {
   const me = employees.find(({ id }) => id === employeeId);
   const mine = useMyOrders().find(isOpen);
   const waiting = useOrders((s) => s.orders).filter(({ status }) => status === 'requested');
+  const nothingNew = mine ? 'ما فيه طلبات جديدة الحين.' : 'كل الطلبات لها موظف.';
 
   return (
     <Screen
       ground="yellow"
       title={`هلا ${firstName(me)}`}
-      subtitle={waiting.length ? `${ordersCount(waiting.length)} بدون موظف.` : 'ما فيه طلبات جديدة الحين.'}
+      subtitle={waiting.length ? `${ordersCount(waiting.length)} بدون موظف.` : nothingNew}
       banner={<Lane />}>
       {mine && (
         <OpenOrderCard
@@ -88,7 +90,9 @@ export default function EmployeeQueue() {
           ))}
         </View>
       )}
-      {!waiting.length && !mine && <AppText>أول ما يطلب أحد يطلع لك هنا.</AppText>}
+      {!waiting.length && !mine && (
+        <Empty icon="pickup-car" title="ما فيه طلبات جديدة" body="أول ما يطلب أحد يطلع لك هنا." />
+      )}
     </Screen>
   );
 }

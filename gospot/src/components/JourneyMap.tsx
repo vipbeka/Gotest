@@ -16,6 +16,7 @@ import { AppText } from '@/components/AppText';
 import { Car } from '@/components/brand/Car';
 import { roadLine } from '@/components/brand/marks';
 import { Ground, useGround, useGroundName } from '@/components/Ground';
+import { LeftToRight } from '@/components/LeftToRight';
 import { minuteWord } from '@/format';
 import { tripAt, useMinutesLeft } from '@/trip';
 import { colors } from '@/theme';
@@ -200,7 +201,7 @@ export function JourneyMap({ order, style }: JourneyMapProps) {
       aria-hidden
       style={[styles.space, style]}
       onLayout={(e) => setSpace(e.nativeEvent.layout)}>
-      <View style={[styles.map, size]}>
+      <LeftToRight style={[styles.map, size]}>
         <Svg style={StyleSheet.absoluteFill} viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}>
           {waiting && <Pulse />}
           <Path d={roadLine.d} stroke={paint.ahead} {...roadStroke} />
@@ -241,15 +242,14 @@ export function JourneyMap({ order, style }: JourneyMapProps) {
         <AppText variant="note" center style={styles.workshop}>
           الورشة
         </AppText>
-      </View>
+      </LeftToRight>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   space: { flexGrow: 1, minHeight: 236, alignItems: 'center' },
-  // Everything on the map is placed from the left, so the box itself reads left to right.
-  map: { position: 'absolute', direction: 'ltr' },
+  map: { position: 'absolute' },
   car: { position: 'absolute', left: 0, top: 0 },
   dot: { position: 'absolute', justifyContent: 'center' },
   unit: { lineHeight: 17 },

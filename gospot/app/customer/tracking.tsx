@@ -12,6 +12,7 @@ import { Screen } from '@/components/Screen';
 import { StatusStrip } from '@/components/StatusStrip';
 import { withOrder } from '@/components/withOrder';
 import { employees } from '@/data/seed';
+import { BAR } from '@/edges';
 import { firstName, plateOf } from '@/format';
 import { arrival, customerView, stage } from '@/status';
 import { isOpen, moves, useOrders } from '@/store/orders';
@@ -104,7 +105,7 @@ function Tracking({ order }: { order: Order }) {
         <Dialog title="تلغي الطلب؟" onClose={() => setCancelling(false)}>
           <AppText>ما عليك أي مبلغ.</AppText>
           <Button label="لا، كمّلوا" onPress={() => setCancelling(false)} />
-          <Button kind="quiet" label="إيه، ألغوه" onPress={() => move(order.id, 'cancelled')} />
+          <Button kind="quiet" label="إيه، ألغوه" sends onPress={() => move(order.id, 'cancelled')} />
         </Dialog>
       )}
     </Screen>
@@ -117,6 +118,6 @@ const styles = StyleSheet.create({
   strip: { paddingHorizontal: space.page, paddingBottom: 16 },
   pair: { flexDirection: 'row', gap: space.gap },
   half: { flex: 1 },
-  cancel: { height: 46, justifyContent: 'center' },
+  cancel: { height: BAR, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },
 });

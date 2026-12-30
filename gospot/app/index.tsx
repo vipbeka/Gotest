@@ -11,13 +11,13 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { clearSpace } from '@/components/brand/Logo';
 import { NAME_AT, SPLASH_MS, SplashLogo, splashLogoRatio } from '@/components/brand/SplashLogo';
 import { Ground } from '@/components/Ground';
 import { RoleCard } from '@/components/RoleCard';
+import { useEdges } from '@/edges';
 import { useSession } from '@/store/session';
 import { radius, space, type } from '@/theme';
 
@@ -32,7 +32,7 @@ export default function Gate() {
   const router = useRouter();
   const { splashDone, finishSplash } = useSession();
   const reduceMotion = useReducedMotion();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   const [{ width, height }, setScreen] = useState<Size>(useWindowDimensions());
   const [sheetHeight, setSheetHeight] = useState(0);
   const open = useSharedValue(splashDone ? 1 : 0);
@@ -57,10 +57,10 @@ export default function Gate() {
   const symbol = Math.min(width * SYMBOL_SHARE, 240);
   const logo = symbol * splashLogoRatio;
   const dot = clearSpace('symbol', symbol);
-  const free = height - sheetHeight - insets.top;
+  const free = height - sheetHeight - top;
   const scale = Math.max(0.3, Math.min(0.62, (free - TAGLINE) / (logo + 3 * dot)));
   const splashTop = (height - logo - dot - TAGLINE) / 2;
-  const gateTop = insets.top + (free - (logo + dot) * scale - TAGLINE) / 2;
+  const gateTop = top + (free - (logo + dot) * scale - TAGLINE) / 2;
 
   const logoStyle = useAnimatedStyle(() => ({
     transform: [
@@ -101,9 +101,7 @@ export default function Gate() {
           aria-hidden={!splashDone}
           onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
           style={[styles.bottom, sheetStyle]}>
-          <Ground
-            name="sand"
-            style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+          <Ground name="sand" style={[styles.sheet, { paddingBottom: bottom }]}>
             <AppText variant="title" accessibilityRole="header">
               عميل ولا موظف؟
             </AppText>

@@ -18,19 +18,22 @@ interface SessionState {
 
   signIn: (role: Role, id: string) => void;
   signOut: () => void;
+  /** For the demo: nobody has signed in on this phone yet. */
+  restart: () => void;
   finishSplash: () => void;
 }
+
+const nobody = { role: null, customerId: 'c1', employeeId: 'e1' };
 
 export const useSession = create<SessionState>()(
   persist(
     (set) => ({
-      role: null,
-      customerId: 'c1',
-      employeeId: 'e1',
+      ...nobody,
       hydrated: false,
       splashDone: false,
       signIn: (role, id) => set(role === 'customer' ? { role, customerId: id } : { role, employeeId: id }),
       signOut: () => set({ role: null }),
+      restart: () => set(nobody),
       finishSplash: () => set({ splashDone: true }),
     }),
     {

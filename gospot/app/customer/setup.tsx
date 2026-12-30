@@ -34,7 +34,7 @@ export default function CustomerSetup() {
       title="بياناتك وسيارتك"
       subtitle="غيّر اللي تبي، والباقي يبقى مثل ما هو."
       onBack={home}
-      footer={<Button label="احفظ" onPress={save} />}>
+      footer={<Button label="احفظ" sends onPress={save} />}>
       <ProfileFields
         value={profile}
         example={saved}

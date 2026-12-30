@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Ground } from '@/components/Ground';
+import { useEdges } from '@/edges';
 import { space } from '@/theme';
 
 interface MessageProps {
@@ -15,11 +15,9 @@ interface MessageProps {
 
 /** A full screen that says one thing and offers one way on. */
 export function Message({ title, body, action, onAction }: MessageProps) {
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   return (
-    <Ground
-      name="sand"
-      style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+    <Ground name="sand" style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}>
       <View style={styles.text}>
         <AppText variant="hero" accessibilityRole="header">
           {title}

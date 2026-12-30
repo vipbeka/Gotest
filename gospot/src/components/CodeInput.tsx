@@ -4,6 +4,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { RevealContext } from '@/components/Field';
 import { Ground } from '@/components/Ground';
+import { LeftToRight } from '@/components/LeftToRight';
 import { digitsOnly } from '@/text';
 import { colors, radius } from '@/theme';
 
@@ -23,7 +24,8 @@ export function CodeInput({ label, value, onChange, autoFocus }: CodeInputProps)
   const active = Math.min(value.length, LENGTH - 1);
   return (
     <View>
-      <View style={styles.boxes} aria-hidden>
+      {/* Numbers run left to right even here. Without this a 4826 would show as 6284. */}
+      <LeftToRight style={styles.boxes} aria-hidden>
         {Array.from({ length: LENGTH }, (_, i) => (
           <Ground
             key={i}
@@ -34,7 +36,7 @@ export function CodeInput({ label, value, onChange, autoFocus }: CodeInputProps)
             </AppText>
           </Ground>
         ))}
-      </View>
+      </LeftToRight>
       <TextInput
         accessibilityLabel={label}
         value={value}
@@ -54,8 +56,7 @@ export function CodeInput({ label, value, onChange, autoFocus }: CodeInputProps)
 }
 
 const styles = StyleSheet.create({
-  // Numbers run left to right even here. Without this a 4826 would show as 6284.
-  boxes: { flexDirection: 'row', direction: 'ltr', gap: 12 },
+  boxes: { flexDirection: 'row', gap: 12 },
   box: {
     flex: 1,
     height: 72,
