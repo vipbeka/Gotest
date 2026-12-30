@@ -26,6 +26,16 @@ export const issues = [
 /** In riyals. The customer sees these before asking for a pickup. */
 export const fees = { transport: 50, flatbed: 150, inspection: 30 } as const;
 
+/** What the workshop finds most. Picking one fills in its price and the sentence the customer reads. */
+export const commonRepairs = [
+  { label: 'فحمات', amount: 180, finding: 'الفحمات الأمامية منتهية. لازم تتغير، والفرامل الخلفية سليمة.' },
+  { label: 'زيت وفلتر', amount: 210, finding: 'الزيت محروق. لازم يتغير هو والفلتر.' },
+  { label: 'بطارية', amount: 350, finding: 'البطارية ضعيفة. ما تمسك الشحن، ولازم تتبدل.' },
+  { label: 'إطار', amount: 280, finding: 'فيه إطار منتهي. لازم يتبدل، والباقي سليم.' },
+  { label: 'فلتر هواء', amount: 90, finding: 'فلتر الهواء مسدود. لازم يتغير.' },
+  { label: 'مكيف', amount: 150, finding: 'المكيف ناقص فريون. يحتاج تعبئة.' },
+] as const;
+
 /** Where to stand for each photo, walking round the car from the front. Six, as in the brand kit. */
 export const carSpots = [
   'المقدمة',
@@ -37,7 +47,7 @@ export const carSpots = [
 ] as const;
 
 export const workshop: Place = {
-  address: 'ورشة الصناعية، الصناعية القديمة، الرياض',
+  address: 'الورشة، الصناعية القديمة، الرياض',
   lat: 24.647,
   lng: 46.743,
 };

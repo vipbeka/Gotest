@@ -33,7 +33,7 @@ npm test
 | `src/store/session.ts` | Who is signed in. Saved on the phone. |
 | `src/store/orders.ts` | Every order, and the one table that decides how an order may move. Saved on the phone. |
 | `src/data/seed.ts` | The sample customers, employees, cars and orders. |
-| `src/status.ts` | What the customer reads at every status. |
+| `src/status.ts` | What each role reads at every status, and which employee screen an order belongs on. |
 | `src/trip.ts` | The clock behind the moving car and its ETA. A shown minute takes ten real seconds. |
 
 ## Things to know

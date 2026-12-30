@@ -15,7 +15,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { AppText } from '@/components/AppText';
 import { Car } from '@/components/brand/Car';
 import { roadLine } from '@/components/brand/marks';
-import { Ground } from '@/components/Ground';
+import { Ground, useGround, useGroundName } from '@/components/Ground';
 import { minuteWord } from '@/format';
 import { tripAt, useMinutesLeft } from '@/trip';
 import { colors } from '@/theme';
@@ -42,6 +42,19 @@ type Road = keyof typeof roads;
 
 /** The car stays this far from both ends of its half, so all of it is on the road (p.18). */
 const drive = { toWorkshop: [8, 326], toCustomer: [8, 144] } as const;
+
+/**
+ * On black, the road behind the car is white, as in the book's tracking screen. On yellow it is black
+ * and the road ahead is a darker shade of the ground, as in the book's price screen.
+ */
+const paints = {
+  asphalt: { ahead: colors.road, driven: colors.white, car: 'yellow', dot: 'yellow' },
+  yellow: { ahead: '#DAA71A', driven: colors.asphalt, car: 'white', dot: 'white' },
+} as const;
+
+function usePaint() {
+  return paints[useGroundName() === 'yellow' ? 'yellow' : 'asphalt'];
+}
 
 const RING = 80;
 const BEND = { x: 62.45, y: 50 };
@@ -98,6 +111,7 @@ const roadStroke = {
 /** The car on its half of the road, with everything behind it already driven. */
 function Drive({ order, road, parked, scale }: { order: Order; road: Road; parked: 0 | 1; scale: number }) {
   const progress = useSharedValue(tripAt(order)?.progress ?? parked);
+  const paint = usePaint();
   const { d, length } = roads[road];
   const [from, to] = drive[road];
 
@@ -133,14 +147,14 @@ function Drive({ order, road, parked, scale }: { order: Order; road: Road; parke
       <Svg style={StyleSheet.absoluteFill} viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}>
         <AnimatedPath
           d={d}
-          stroke={colors.white}
+          stroke={paint.driven}
           strokeDasharray={[length, length]}
           animatedProps={trail}
           {...roadStroke}
         />
       </Svg>
       <Animated.View style={[styles.car, car]}>
-        <Car color="yellow" length={CAR * scale} />
+        <Car color={paint.car} length={CAR * scale} />
       </Animated.View>
     </>
   );
@@ -148,6 +162,7 @@ function Drive({ order, road, parked, scale }: { order: Order; road: Road; parke
 
 /** A slow ring that leaves the dot while something is waiting on the customer, or for an employee. */
 function Pulse() {
+  const { dot } = useGround();
   const wave = useSharedValue(0.6);
   useEffect(() => {
     wave.value = 0;
@@ -157,7 +172,7 @@ function Pulse() {
     r: interpolate(wave.value, [0, 1], [DOT, 58]),
     fillOpacity: interpolate(wave.value, [0, 1], [0.5, 0]),
   }));
-  return <AnimatedCircle cx={0} cy={0} fill={colors.yellow} animatedProps={ring} />;
+  return <AnimatedCircle cx={0} cy={0} fill={dot} animatedProps={ring} />;
 }
 
 interface JourneyMapProps {
@@ -165,9 +180,10 @@ interface JourneyMapProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Where the car is, on the G. It fills the space it is given, always on the dark ground. */
+/** Where the car is, on the G. It fills the space it is given. */
 export function JourneyMap({ order, style }: JourneyMapProps) {
   const minutesLeft = useMinutesLeft(order);
+  const paint = usePaint();
   const [space, setSpace] = useState({ width: 300, height: 300 });
   const scene = scenes[order.status];
   const waiting = order.status === 'requested' || order.status === 'awaiting_approval';
@@ -187,17 +203,17 @@ export function JourneyMap({ order, style }: JourneyMapProps) {
       <View style={[styles.map, size]}>
         <Svg style={StyleSheet.absoluteFill} viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}>
           {waiting && <Pulse />}
-          <Path d={roadLine.d} stroke={colors.road} {...roadStroke} />
+          <Path d={roadLine.d} stroke={paint.ahead} {...roadStroke} />
           {scene?.collected && (
-            <Path d={roads.toWorkshop.d} stroke={colors.white} {...roadStroke} />
+            <Path d={roads.toWorkshop.d} stroke={paint.driven} {...roadStroke} />
           )}
-          <Circle cx={0} cy={0} r={DOT} fill={colors.yellow} />
+          <Circle cx={0} cy={0} r={DOT} fill={colors[paint.dot]} />
         </Svg>
         {/* A new status is a new drive, so it starts clean instead of sliding over from the last one. */}
         {scene && <Drive key={order.status} order={order} scale={scale} {...scene} />}
         {minutesLeft !== null && (
           <Ground
-            name="yellow"
+            name={paint.dot}
             style={[
               styles.dot,
               { left: dot.at, top: dot.at, width: dot.size, height: dot.size, borderRadius: dot.size / 2 },

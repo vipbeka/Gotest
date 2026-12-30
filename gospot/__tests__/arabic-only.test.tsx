@@ -2,6 +2,7 @@ import { act, renderRouter, screen } from 'expo-router/testing-library';
 
 import { ErrorBoundary } from '../app/_layout';
 import { moves } from '@/store/orders';
+import { screenFor } from '@/status';
 import type { OrderStatus } from '@/types';
 import { find, freshPhone, openApp, openAs, place, press } from '../testing/app';
 
@@ -60,6 +61,25 @@ test.each(['tracking', 'handover', 'inspection'])('customer/%s at every status',
     expect(screen).toHavePathname(`/customer/${page}`);
     expectArabicOnly();
   }
+});
+
+test('every employee screen at every status', async () => {
+  await openAs('employee', 'e3', '/employee/active?order=1042');
+  const { inspection } = find('1042');
+  for (const status of statuses) {
+    await act(async () => place('1042', status, { inspection }));
+    if (status !== 'requested') expect(screen).toHavePathname(`/employee/${screenFor(status)}`);
+    expectArabicOnly();
+  }
+});
+
+test('employee/queue, busy and free', async () => {
+  await openAs('employee', 'e3', '/employee/queue');
+  expectArabicOnly();
+  await act(async () => place('1042', 'closed'));
+  expectArabicOnly();
+  await act(async () => place('1045', 'cancelled'));
+  expectArabicOnly();
 });
 
 test.each(['home', 'request', 'setup', 'history'])('customer/%s', async (page) => {

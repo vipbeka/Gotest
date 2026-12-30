@@ -6,9 +6,9 @@ import { Ground } from '@/components/Ground';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { Screen } from '@/components/Screen';
 import { withOrder } from '@/components/withOrder';
-import type { Order, OrderStatus } from '@/types';
-
-const beforePickup: OrderStatus[] = ['requested', 'assigned', 'en_route_pickup'];
+import { plateOf } from '@/format';
+import { beforePickup } from '@/status';
+import type { Order } from '@/types';
 
 /** The code as the one big dot on the screen (p.15). */
 function BigCode({ code }: { code: string }) {
@@ -44,7 +44,7 @@ function Handover({ order }: { order: Order }) {
       subtitle={
         pickup || delivery
           ? 'أعطه الموظف بعد ما تشيّك عليها.'
-          : `${order.vehicle.model}، ${order.vehicle.plate}`
+          : `${order.vehicle.model}، ${plateOf(order.vehicle)}`
       }
       onBack={() => router.back()}
       hero={

@@ -2,23 +2,19 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/AppText';
 import { Car } from '@/components/brand/Car';
 import { Here } from '@/components/brand/Here';
 import { RoadNetwork } from '@/components/brand/RoadNetwork';
 import { Button } from '@/components/Button';
-import { Ground } from '@/components/Ground';
+import { OpenOrderCard } from '@/components/OpenOrderCard';
 import { RowCard } from '@/components/RowCard';
 import { Screen } from '@/components/Screen';
-import { StepRoad } from '@/components/StepRoad';
-import { roadShare } from '@/components/StatusStrip';
 import { employees } from '@/data/seed';
-import { firstName, ordersCount } from '@/format';
+import { firstName, ordersCount, plateOf } from '@/format';
 import { customerView } from '@/status';
 import { useCustomer, useMyOrders } from '@/store/mine';
 import { isOpen } from '@/store/orders';
 import { radius } from '@/theme';
-import type { Order } from '@/types';
 
 const CAR = 42;
 
@@ -39,28 +35,6 @@ function Around() {
   );
 }
 
-function OpenOrder({ order }: { order: Order }) {
-  const router = useRouter();
-  const employee = employees.find(({ id }) => id === order.employeeId);
-  const { title, body, at } = customerView(order, firstName(employee));
-  return (
-    <Ground name="asphalt" style={styles.order}>
-      <View>
-        <AppText variant="note" soft>
-          {order.vehicle.model}، {order.vehicle.plate}
-        </AppText>
-        <AppText variant="title">{title}</AppText>
-        <AppText soft>{body}</AppText>
-      </View>
-      <StepRoad progress={roadShare(at)} />
-      <Button
-        label="تابع طلبك"
-        onPress={() => router.push({ pathname: '/customer/tracking', params: { order: order.id } })}
-      />
-    </Ground>
-  );
-}
-
 /** The open order if there is one, or the one thing to do when there is not. */
 export default function CustomerHome() {
   const router = useRouter();
@@ -78,21 +52,27 @@ export default function CustomerHome() {
       subtitle={open.length ? 'هذا آخر خبر عن سيارتك.' : 'وش تحتاج سيارتك؟ نجيك لمكانك.'}
       hero={!open.length && <Around />}>
       {open.map((order) => (
-        <OpenOrder key={order.id} order={order} />
+        <OpenOrderCard
+          key={order.id}
+          order={order}
+          {...customerView(order, firstName(employees.find(({ id }) => id === order.employeeId)))}
+          action="تابع طلبك"
+          onPress={() => router.push({ pathname: '/customer/tracking', params: { order: order.id } })}
+        />
       ))}
       {!open.length && <Button label="اطلب الاستلام" onPress={ask} />}
       {open.length > 0 && freeCar && (
         <Button kind="quiet" label="اطلب لسيارة ثانية" onPress={ask} />
       )}
       <View style={styles.cards}>
-        {customer.vehicles.map(({ id, model, color, plate }) => (
+        {customer.vehicles.map((car) => (
           <RowCard
-            key={id}
+            key={car.id}
             icon="pickup-car"
-            title={model}
-            note={`${color}، ${plate}`}
+            title={car.model}
+            note={`${car.color}، ${plateOf(car)}`}
             action="غيّرها"
-            onPress={() => router.push({ pathname: '/customer/setup', params: { car: id } })}
+            onPress={() => router.push({ pathname: '/customer/setup', params: { car: car.id } })}
           />
         ))}
         <RowCard
@@ -121,6 +101,5 @@ const styles = StyleSheet.create({
   },
   // Half a grid step down from the top, where the network has a road running across.
   nearby: { position: 'absolute', top: 50 - CAR / 2 },
-  order: { gap: 16, padding: 20, borderRadius: radius.card },
   cards: { gap: 10 },
 });

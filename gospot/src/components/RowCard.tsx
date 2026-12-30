@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/brand/Icon';
 import type { IconName } from '@/components/brand/icons';
-import { Ground, useGroundName } from '@/components/Ground';
+import { Ground, raised, useGroundName } from '@/components/Ground';
 import { radius } from '@/theme';
 
 interface RowCardProps {
@@ -19,15 +19,14 @@ interface RowCardProps {
 
 /** One thing and what can be done with it: a car, a person, a list to open. */
 export function RowCard({ icon, title, note, action, button, onPress }: RowCardProps) {
-  const on = useGroundName();
-  const card = on === 'sand' ? 'white' : 'sand';
+  const card = raised(useGroundName());
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => pressed && styles.pressed}>
       <Ground name={card} style={styles.card}>
-        <Ground name={on === 'sand' ? 'sand' : 'white'} style={styles.icon}>
+        <Ground name={raised(card)} style={styles.icon}>
           <Icon name={icon} />
         </Ground>
         <View style={styles.text}>

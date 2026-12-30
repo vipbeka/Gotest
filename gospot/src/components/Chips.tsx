@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Ground, useGroundName } from '@/components/Ground';
+import { Ground, raised, useGroundName } from '@/components/Ground';
 
 interface ChipsProps<T extends string> {
   options: readonly T[];
@@ -25,7 +25,7 @@ export function Chips<T extends string>({ options, selected, onPress, multiple }
             accessibilityState={{ checked }}
             onPress={() => onPress(option)}
             style={styles.cell}>
-            <Ground name={checked ? 'yellow' : on === 'sand' ? 'white' : 'sand'} style={styles.chip}>
+            <Ground name={checked ? 'yellow' : raised(on)} style={styles.chip}>
               <AppText variant="label" center>
                 {option}
               </AppText>

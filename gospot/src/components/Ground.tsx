@@ -18,6 +18,9 @@ export function useGroundName(): GroundName {
   return use(GroundContext);
 }
 
+/** What a card, a chip or a quiet button is painted with, so it stands out from what it sits on. */
+export const raised = (on: GroundName): GroundName => (on === 'sand' ? 'white' : 'sand');
+
 export function useGround(): GroundColors {
   return grounds[useGroundName()];
 }

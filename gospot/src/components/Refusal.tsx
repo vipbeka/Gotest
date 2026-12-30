@@ -7,7 +7,12 @@ import { Ground } from '@/components/Ground';
 export function Refusal({ reason }: { reason: string | null }) {
   if (!reason) return null;
   return (
-    <Ground name="asphalt" style={styles.box} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+    <Ground
+      name="asphalt"
+      style={styles.box}
+      accessible
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive">
       <AppText variant="label">{reason}</AppText>
     </Ground>
   );

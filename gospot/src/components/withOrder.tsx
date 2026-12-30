@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 import { useMyOrders } from '@/store/mine';
 import { isOpen } from '@/store/orders';
 import { useSession } from '@/store/session';
+import { screenFor, type JobScreenName } from '@/status';
 import type { Order } from '@/types';
 
 /**
@@ -20,4 +21,13 @@ export function withOrder(OrderScreen: ComponentType<{ order: Order }>) {
     if (!role) return null;
     return <Redirect href={role === 'customer' ? '/customer/home' : '/employee/queue'} />;
   };
+}
+
+/** The same for an employee, and it moves them along when the order's status belongs on another screen. */
+export function withJob(name: JobScreenName, JobScreen: ComponentType<{ order: Order }>) {
+  return withOrder(function WithJob({ order }) {
+    const right = screenFor(order.status);
+    if (right === name) return <JobScreen order={order} />;
+    return <Redirect href={{ pathname: `/employee/${right}`, params: { order: order.id } }} />;
+  });
 }

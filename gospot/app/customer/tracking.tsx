@@ -5,14 +5,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
+import { FactRow } from '@/components/FactRow';
 import { JourneyMap } from '@/components/JourneyMap';
 import { PersonCard } from '@/components/PersonCard';
 import { Screen } from '@/components/Screen';
 import { StatusStrip } from '@/components/StatusStrip';
 import { withOrder } from '@/components/withOrder';
 import { employees } from '@/data/seed';
-import { firstName } from '@/format';
-import { arrival, customerView } from '@/status';
+import { firstName, plateOf } from '@/format';
+import { arrival, customerView, stage } from '@/status';
 import { isOpen, moves, useOrders } from '@/store/orders';
 import { space } from '@/theme';
 import { useMinutesLeft } from '@/trip';
@@ -85,32 +86,19 @@ function Tracking({ order }: { order: Order }) {
       banner={
         order.status !== 'cancelled' && (
           <View style={styles.strip}>
-            <StatusStrip at={view.at} />
+            <StatusStrip at={stage[order.status]} />
           </View>
         )
       }
       hero={<JourneyMap order={order} />}
       sheet="white"
       footer={nextSteps}>
-      {arriving && (
-        <View accessible style={styles.arrival}>
-          <View style={styles.where}>
-            <AppText variant="subtitle">{arriving.title}</AppText>
-            {arriving.address && <AppText variant="note">{arriving.address}</AppText>}
-          </View>
-          <AppText variant="title" style={styles.when}>
-            {arriving.when}
-          </AppText>
-        </View>
-      )}
-      {!arriving && (
-        <View>
-          <AppText variant="subtitle">{order.vehicle.model}</AppText>
-          <AppText variant="note">
-            {order.vehicle.plate}، من {order.pickup.address}
-          </AppText>
-        </View>
-      )}
+      <FactRow
+        {...(arriving ?? {
+          title: order.vehicle.model,
+          note: `${plateOf(order.vehicle)}، من ${order.pickup.address}`,
+        })}
+      />
       {employee && isOpen(order) && <PersonCard person={employee} note="الموظف اللي معه طلبك" />}
       {cancelling && canCancel && (
         <Dialog title="تلغي الطلب؟" onClose={() => setCancelling(false)}>
@@ -127,9 +115,6 @@ export default withOrder(Tracking);
 
 const styles = StyleSheet.create({
   strip: { paddingHorizontal: space.page, paddingBottom: 16 },
-  arrival: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  where: { flexShrink: 1 },
-  when: { flexShrink: 0 },
   pair: { flexDirection: 'row', gap: space.gap },
   half: { flex: 1 },
   cancel: { height: 46, justifyContent: 'center' },

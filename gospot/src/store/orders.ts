@@ -89,8 +89,11 @@ function refuse(orders: Order[], order: Order, to: OrderStatus, me: Actor, detai
   }
   if (me.id !== (me.role === 'customer' ? order.customerId : order.employeeId)) return 'هالطلب مو لك.';
 
-  if (to === 'awaiting_approval' && !details.inspection?.lineItems.length) {
-    return 'أضف بند واحد على الأقل.';
+  if (to === 'awaiting_approval') {
+    const { summary, lineItems } = details.inspection ?? { summary: '', lineItems: [] };
+    if (!lineItems.length) return 'أضف بند واحد على الأقل.';
+    if (lineItems.some(({ label, amount }) => !label.trim() || amount <= 0)) return 'كل بند يحتاج اسم وسعر.';
+    if (!summary.trim()) return 'اكتب وش لقيت، عشان العميل يفهم السعر.';
   }
   return null;
 }

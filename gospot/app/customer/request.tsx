@@ -13,7 +13,7 @@ import { Refusal } from '@/components/Refusal';
 import { TopPill } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { fees, issues, places } from '@/data/seed';
-import { money } from '@/format';
+import { money, plateOf } from '@/format';
 import { useCustomer, useMyOrders } from '@/store/mine';
 import { isOpen, useOrders } from '@/store/orders';
 import { radius, space } from '@/theme';
@@ -45,7 +45,7 @@ function CarChoice({ car, checked, busy, onPress }: CarChoiceProps) {
       style={styles.cell}>
       <Ground name={checked ? 'yellow' : 'white'} style={[styles.car, busy && styles.busy]}>
         <AppText variant="label">{car.model}</AppText>
-        <AppText variant="note">{busy ? 'لها طلب مفتوح' : car.plate}</AppText>
+        <AppText variant="note">{busy ? 'لها طلب مفتوح' : plateOf(car)}</AppText>
       </Ground>
     </Pressable>
   );

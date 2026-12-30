@@ -1,4 +1,4 @@
-import type { Moment, Person } from '@/types';
+import type { Moment, Person, Vehicle } from '@/types';
 
 const MINUTE = 60_000;
 
@@ -17,6 +17,9 @@ export const ordersCount = (n: number) => count(n, ['طلب واحد', 'طلبي
 
 /** The first name, or nothing while nobody has the order yet. */
 export const firstName = (person?: Person) => person?.name.split(' ')[0] ?? '';
+
+/** People read a plate as one thing, so it never breaks across two lines. */
+export const plateOf = ({ plate }: Vehicle) => plate.replace(/ /g, '\u00A0');
 
 export const money = (amount: number) => `${String(amount).replace(/\B(?=(\d{3})+$)/g, ',')} ر.س`;
 

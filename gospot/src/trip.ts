@@ -45,16 +45,19 @@ export function tripAt(order: Order, now = Date.now()): Trip | null {
   return { progress: 1 - msLeft / total, minutesLeft: Math.ceil((msLeft * SPEED) / MINUTE), msLeft };
 }
 
-/** Minutes until the car arrives, kept up to date while the screen is open. Null when it is parked. */
-export function useMinutesLeft(order: Order): number | null {
-  const [, tick] = useState(0);
-  const left = tripAt(order)?.minutesLeft ?? null;
-
+/** The current time, kept fresh while the screen is open. Zero leaves it still. */
+export function useNow(every: number): number {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (left === null) return;
-    const timer = setInterval(() => tick((n) => n + 1), 1000);
+    if (!every) return;
+    const timer = setInterval(() => setNow(Date.now()), every);
     return () => clearInterval(timer);
-  }, [left]);
+  }, [every]);
+  return now;
+}
 
-  return left;
+/** Minutes until the car arrives, or null while it is parked. */
+export function useMinutesLeft(order: Order): number | null {
+  const now = useNow(route(order) ? 1000 : 0);
+  return tripAt(order, now)?.minutesLeft ?? null;
 }

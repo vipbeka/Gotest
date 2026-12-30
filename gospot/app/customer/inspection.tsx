@@ -7,7 +7,7 @@ import { JourneyMap } from '@/components/JourneyMap';
 import { Receipt, Total } from '@/components/Receipt';
 import { Screen } from '@/components/Screen';
 import { withOrder } from '@/components/withOrder';
-import { date, money, time } from '@/format';
+import { date, money, plateOf, time } from '@/format';
 import { useOrders } from '@/store/orders';
 import { colors, space } from '@/theme';
 import type { Order } from '@/types';
@@ -32,7 +32,7 @@ function Price({ order }: { order: Order }) {
     <Screen
       ground="asphalt"
       title={approval ? answers[approval.decision] : 'وقفنا عندك.'}
-      subtitle={approval ? `${date(approval.at)}، ${time(approval.at)}` : `${vehicle.model}، ${vehicle.plate}`}
+      subtitle={approval ? `${date(approval.at)}، ${time(approval.at)}` : `${vehicle.model}، ${plateOf(vehicle)}`}
       onBack={() => router.back()}
       corner={approval ? undefined : null}
       hero={

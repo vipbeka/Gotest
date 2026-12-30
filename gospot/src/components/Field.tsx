@@ -4,28 +4,28 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { colors, controlHeight, placeholderColor, radius, type } from '@/theme';
 
-/** Set by the form around the fields: brings the field at this height into view above the keyboard. */
+/**
+ * Brings whatever took focus into view above the keyboard. The screen scrolls, and every group on the
+ * way up adds how far down it sits.
+ */
 export const RevealContext = createContext<(y: number) => void>(() => {});
 
-/** Set by each group for the inputs inside it. An input calls it when it takes focus. */
-export const FocusContext = createContext<() => void>(() => {});
-
-/** A label with whatever inputs belong to it. */
-export function FieldGroup({ label, children }: { label: string; children: ReactNode }) {
+/** Inputs that belong together, under their label if they have one. Groups can hold other groups. */
+export function FieldGroup({ label, children }: { label?: string; children: ReactNode }) {
   const reveal = use(RevealContext);
   const y = useRef(0);
   return (
-    <FocusContext value={() => reveal(y.current)}>
+    <RevealContext value={(inside) => reveal(y.current + inside)}>
       <View style={styles.group} onLayout={(e) => (y.current = e.nativeEvent.layout.y)}>
-        <AppText variant="label">{label}</AppText>
+        {label && <AppText variant="label">{label}</AppText>}
         {children}
       </View>
-    </FocusContext>
+    </RevealContext>
   );
 }
 
 export function Input({ style, onBlur, ...rest }: Omit<TextInputProps, 'onFocus'>) {
-  const revealGroup = use(FocusContext);
+  const reveal = use(RevealContext);
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
@@ -36,7 +36,7 @@ export function Input({ style, onBlur, ...rest }: Omit<TextInputProps, 'onFocus'
       {...rest}
       onFocus={() => {
         setFocused(true);
-        revealGroup();
+        reveal(0);
       }}
       onBlur={(e) => {
         setFocused(false);

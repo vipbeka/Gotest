@@ -2,7 +2,7 @@ import { use, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { FocusContext } from '@/components/Field';
+import { RevealContext } from '@/components/Field';
 import { Ground } from '@/components/Ground';
 import { digitsOnly } from '@/text';
 import { colors, radius } from '@/theme';
@@ -18,7 +18,7 @@ const LENGTH = 4;
 
 /** Four boxes over one real input, so paste, delete and screen readers behave normally. */
 export function CodeInput({ label, value, onChange, autoFocus }: CodeInputProps) {
-  const revealGroup = use(FocusContext);
+  const reveal = use(RevealContext);
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, LENGTH - 1);
   return (
@@ -41,7 +41,7 @@ export function CodeInput({ label, value, onChange, autoFocus }: CodeInputProps)
         onChangeText={(text) => onChange(digitsOnly(text, LENGTH))}
         onFocus={() => {
           setFocused(true);
-          revealGroup();
+          reveal(0);
         }}
         onBlur={() => setFocused(false)}
         autoFocus={autoFocus}
