@@ -9,15 +9,11 @@ import { DemoNote } from '@/components/DemoNote';
 import { Field, FieldGroup, Input } from '@/components/Field';
 import { FormScreen } from '@/components/FormScreen';
 import { StepRoad } from '@/components/StepRoad';
-import { sampleCustomer, vehicleColors } from '@/data/seed';
+import { vehicleColors } from '@/data/seed';
+import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
 import { digitsOnly, spacePlateLetters } from '@/text';
 import { space } from '@/theme';
-
-/** Shown in grey as the example, and used for any field left empty. */
-const sample = sampleCustomer.vehicle;
-const sampleLetters = sample.plate.slice(0, 5);
-const sampleNumbers = sample.plate.slice(6);
 
 const steps = [
   { title: 'وش رقم جوالك؟', subtitle: 'نكلمك عليه وقت الاستلام.', action: 'أرسلوا الرمز' },
@@ -39,10 +35,17 @@ const blank = {
 /** One screen, three steps: phone, code, then name and car. Nothing is checked, so nothing blocks. */
 export default function CustomerSignIn() {
   const router = useRouter();
-  const signIn = useSession((s) => s.signInCustomer);
+  const signIn = useSession((s) => s.signIn);
+  const { customers, saveCustomer } = useOrders();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [form, setForm] = useState(blank);
   const set = (patch: Partial<typeof blank>) => setForm((old) => ({ ...old, ...patch }));
+
+  // A number the demo knows signs in as that customer, any other as the first one. Their details show
+  // in grey as the example, and fill any field left empty.
+  const known = customers.find(({ phone }) => phone === form.phone) ?? customers[0]!;
+  const car = known.vehicles[0]!;
+  const [knownLetters, knownNumbers] = [car.plate.slice(0, 5), car.plate.slice(6)];
 
   const back = () => {
     if (step === 0) router.dismissTo('/');
@@ -64,18 +67,20 @@ export default function CustomerSignIn() {
       setStep(step === 0 ? 1 : 2);
       return;
     }
-    const letters = spacePlateLetters(form.letters) || sampleLetters;
-    const numbers = form.numbers || sampleNumbers;
-    signIn({
-      name: form.name.trim() || sampleCustomer.name,
-      phone: form.phone || sampleCustomer.phone,
+    const letters = spacePlateLetters(form.letters) || knownLetters;
+    const numbers = form.numbers || knownNumbers;
+    saveCustomer(known.id, {
+      name: form.name.trim() || known.name,
+      phone: form.phone || known.phone,
       vehicle: {
-        model: form.model.trim() || sample.model,
-        year: form.year || sample.year,
-        color: form.color || sample.color,
+        id: car.id,
+        model: form.model.trim() || car.model,
+        year: form.year || car.year,
+        color: form.color || car.color,
         plate: `${letters} ${numbers}`,
       },
     });
+    signIn('customer', known.id);
   };
 
   const { title, subtitle, action } = steps[step];
@@ -101,7 +106,7 @@ export default function CustomerSignIn() {
             label="رقم الجوال"
             value={form.phone}
             onChangeText={(text) => set({ phone: digitsOnly(text, 10) })}
-            placeholder={sampleCustomer.phone}
+            placeholder={known.phone}
             keyboardType="phone-pad"
           />
           <DemoNote>أي رقم يمشي، وما توصلك رسالة.</DemoNote>
@@ -129,19 +134,19 @@ export default function CustomerSignIn() {
             label="اسمك"
             value={form.name}
             onChangeText={(name) => set({ name })}
-            placeholder={sampleCustomer.name}
+            placeholder={known.name}
           />
           <Field
             label="نوع السيارة"
             value={form.model}
             onChangeText={(model) => set({ model })}
-            placeholder={sample.model}
+            placeholder={car.model}
           />
           <Field
             label="الموديل"
             value={form.year}
             onChangeText={(text) => set({ year: digitsOnly(text, 4) })}
-            placeholder={sample.year}
+            placeholder={car.year}
             keyboardType="number-pad"
           />
           <FieldGroup label="اللون">
@@ -158,7 +163,7 @@ export default function CustomerSignIn() {
                 value={form.letters}
                 onChangeText={(letters) => set({ letters })}
                 onBlur={() => set({ letters: spacePlateLetters(form.letters) })}
-                placeholder={sampleLetters}
+                placeholder={knownLetters}
                 maxLength={5}
                 style={styles.platePart}
               />
@@ -166,7 +171,7 @@ export default function CustomerSignIn() {
                 accessibilityLabel="أرقام اللوحة"
                 value={form.numbers}
                 onChangeText={(text) => set({ numbers: digitsOnly(text, 4) })}
-                placeholder={sampleNumbers}
+                placeholder={knownNumbers}
                 keyboardType="number-pad"
                 style={styles.platePart}
               />

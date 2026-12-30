@@ -1,9 +1,9 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { renderRouter, screen } from 'expo-router/testing-library';
 
 import { ErrorBoundary } from '../app/_layout';
-import { useSession } from '@/store/session';
+import { freshPhone, openApp, press } from '../testing/app';
 
-beforeEach(() => useSession.setState({ ...useSession.getInitialState(), hydrated: true }, true));
+beforeEach(freshPhone);
 
 type Node = ReturnType<typeof screen.toJSON> | string;
 
@@ -25,15 +25,8 @@ function expectArabicOnly() {
   expect(all.filter((text) => /[\u0660-\u0669\u06F0-\u06F9]/.test(text))).toEqual([]);
 }
 
-const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
-
-async function start(initialUrl = '/') {
-  await renderRouter('./app', { initialUrl });
-  await act(async () => jest.advanceTimersByTime(3000));
-}
-
 test('the gate and the whole customer path', async () => {
-  await start();
+  await openApp();
   expectArabicOnly();
   await press(/عميل/);
   for (const action of ['أرسلوا الرمز', 'كمّل', 'ابدأ']) {
@@ -45,7 +38,7 @@ test('the gate and the whole customer path', async () => {
 });
 
 test('the whole employee path', async () => {
-  await start();
+  await openApp();
   await press(/موظف/);
   expectArabicOnly();
   await press('أظهرها');
@@ -56,7 +49,7 @@ test('the whole employee path', async () => {
 });
 
 test('an address that does not exist', async () => {
-  await start('/nowhere');
+  await openApp('/nowhere');
   expect(screen.getByText('ما لقينا هالصفحة')).toBeOnTheScreen();
   expectArabicOnly();
 });

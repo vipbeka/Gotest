@@ -1,44 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type Href } from 'expo-router';
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  type RenderRouterResult,
-} from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
 
-import { sampleCustomer } from '@/data/seed';
+import { customers } from '@/data/seed';
+import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
+import { freshPhone, openApp, passSplash, press, signInCustomer, signInEmployee } from '../testing/app';
 
-const fresh = useSession.getInitialState();
 let app: RenderRouterResult;
 
-beforeEach(async () => {
-  await AsyncStorage.clear();
-  useSession.setState({ ...fresh, hydrated: true }, true);
-});
+beforeEach(freshPhone);
 
-const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const open = (href: string) => act(async () => router.navigate(href as Href));
-const passSplash = () => act(async () => jest.advanceTimersByTime(3000));
-
-async function start(initialUrl = '/') {
-  app = await renderRouter('./app', { initialUrl });
-  await passSplash();
-}
-
-async function signInCustomer() {
-  await press(/عميل/);
-  await press('أرسلوا الرمز');
-  await press('كمّل');
-  await press('ابدأ');
-}
-
-async function signInEmployee() {
-  await press(/موظف/);
-  await press('ادخل');
-}
+const start = async (url?: string) => {
+  app = await openApp(url);
+};
 
 /** Every screen a back press or a swipe could still reach. The router keeps them under one root. */
 const history = () => app.getRouterState()?.routes[0]?.state?.routes.map((route) => route.name);
@@ -71,21 +47,36 @@ describe('customer', () => {
     }
   });
 
-  test('empty fields take the example, typed ones are kept', async () => {
+  test('a new number signs in as the first customer, keeping what was typed', async () => {
     await start();
     await press(/عميل/);
-    await fireEvent.changeText(screen.getByLabelText('رقم الجوال'), '٠٥٥١٢٣٤٥٦٧');
+    await fireEvent.changeText(screen.getByLabelText('رقم الجوال'), '٠٥٩٨٧٦٥٤٣٢');
     await press('أرسلوا الرمز');
     await press('كمّل');
-    await fireEvent.changeText(screen.getByLabelText('اسمك'), 'نورة القحطاني');
-    await fireEvent.changeText(screen.getByLabelText('حروف اللوحة'), 'درس');
+    await fireEvent.changeText(screen.getByLabelText('اسمك'), 'ريم الشمري');
+    await fireEvent.changeText(screen.getByLabelText('حروف اللوحة'), 'رسط');
     await press('ابدأ');
 
-    expect(useSession.getState().customer).toEqual({
-      name: 'نورة القحطاني',
-      phone: '0551234567',
-      vehicle: { ...sampleCustomer.vehicle, plate: 'د ر س 1234' },
+    const [camry, patrol] = customers[0]!.vehicles;
+    expect(useSession.getState().customerId).toBe('c1');
+    expect(useOrders.getState().customers[0]).toEqual({
+      id: 'c1',
+      name: 'ريم الشمري',
+      phone: '0598765432',
+      vehicles: [{ ...camry, plate: 'ر س ط 1234' }, patrol],
     });
+  });
+
+  test('a number the demo knows signs in as that customer', async () => {
+    await start();
+    await press(/عميل/);
+    await fireEvent.changeText(screen.getByLabelText('رقم الجوال'), '0567891234');
+    await press('أرسلوا الرمز');
+    await press('كمّل');
+    expect(screen.getByPlaceholderText('فهد الدوسري')).toBeOnTheScreen();
+    await press('ابدأ');
+    expect(useSession.getState().customerId).toBe('c3');
+    expect(useOrders.getState().customers).toEqual(customers);
   });
 
   test('a code pasted with its message, or typed in Arabic numerals, shows as four digits', async () => {
@@ -140,4 +131,13 @@ test('a saved session plays the splash, then opens its own home', async () => {
   expect(screen).toHavePathname('/');
   await passSplash();
   expect(screen).toHavePathname('/employee/queue');
+});
+
+test('a phone that still holds the first version’s session asks to sign in again', async () => {
+  const old = { state: { role: 'customer', customer: { name: 'سعود' } }, version: 1 };
+  await AsyncStorage.setItem('gospot-session', JSON.stringify(old));
+  await useSession.persist.rehydrate();
+  expect(useSession.getState()).toMatchObject({ role: null, customerId: 'c1', employeeId: 'e1', hydrated: true });
+  await start();
+  expect(screen.getByText('عميل ولا موظف؟')).toBeOnTheScreen();
 });

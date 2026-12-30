@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Message } from '@/components/Message';
+import { useOrders } from '@/store/orders';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme';
 
@@ -24,7 +25,8 @@ export default function RootLayout() {
     Rubik_800ExtraBold,
   });
   const { role, hydrated, splashDone } = useSession();
-  const ready = fontsLoaded && hydrated;
+  const ordersHydrated = useOrders((s) => s.hydrated);
+  const ready = fontsLoaded && hydrated && ordersHydrated;
 
   useEffect(() => {
     if (fontError) throw fontError;

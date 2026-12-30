@@ -31,6 +31,8 @@ npm test
 | `src/theme.ts` | Colours, type and spacing from the brand book, with page numbers. |
 | `src/components/brand/` | The logo, icons and car, copied unchanged from the brand kit. |
 | `src/store/session.ts` | Who is signed in. Saved on the phone. |
+| `src/store/orders.ts` | Every order, and the one table that decides how an order may move. Saved on the phone. |
+| `src/data/seed.ts` | The sample customers, employees, cars and orders. |
 
 ## Two things to know
 

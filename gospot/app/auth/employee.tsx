@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { DemoNote } from '@/components/DemoNote';
 import { Field, FieldGroup, Input } from '@/components/Field';
 import { FormScreen } from '@/components/FormScreen';
+import { employees } from '@/data/seed';
 import { useSession } from '@/store/session';
 import { colors, controlHeight } from '@/theme';
 
@@ -40,7 +41,7 @@ function Lane() {
 /** Email and password, neither of them checked or stored. */
 export default function EmployeeSignIn() {
   const router = useRouter();
-  const signIn = useSession((s) => s.signInEmployee);
+  const signIn = useSession((s) => s.signIn);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -52,7 +53,7 @@ export default function EmployeeSignIn() {
       subtitle="سجّل دخولك وشف الطلبات."
       onBack={() => router.dismissTo('/')}
       banner={<Lane />}
-      footer={<Button label="ادخل" onPress={signIn} />}>
+      footer={<Button label="ادخل" onPress={() => signIn('employee', employees[0]!.id)} />}>
       <Field
         label="البريد الإلكتروني"
         value={email}
