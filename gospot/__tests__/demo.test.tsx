@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 
 import { SEND_MS } from '@/components/Button';
 import { carSpots, freshDemo } from '@/data/seed';
@@ -7,6 +7,7 @@ import {
   choose,
   find,
   freshPhone,
+  go,
   openApp,
   openAs,
   orders,
@@ -98,6 +99,23 @@ describe('the demo switch', () => {
     await press('بدّل للعميل');
     expect(me()).toEqual({ role: 'customer', id: 'c2' });
     expect(screen).toHavePathname('/customer/home');
+
+    // Their other order is the one on screen now, though the first one moved later.
+    await go('/customer/tracking?order=1045');
+    await press('بدّل للموظف');
+    expect(me()).toEqual({ role: 'employee', id: 'e1' });
+  });
+
+  test('with no order on screen, goes by the open one that moved last', async () => {
+    await openAs('customer', 'c2', '/customer/home');
+    await press('بدّل للموظف');
+    expect(me()).toEqual({ role: 'employee', id: 'e2' });
+  });
+
+  test('an employee with a job goes to its customer, whoever that is', async () => {
+    await openAs('employee', 'e3', '/employee/queue');
+    await press('بدّل للعميل');
+    expect(me()).toEqual({ role: 'customer', id: 'c3' });
   });
 
   test('an order nobody has taken goes to an employee who is free', async () => {
@@ -142,9 +160,9 @@ describe('the demo switch', () => {
   });
 });
 
-describe('the wait while something is sent', () => {
-  const tap = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const tap = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
+describe('the wait while something is sent', () => {
   beforeEach(async () => {
     await openAs('customer', 'c3', '/customer/inspection?order=1042');
   });
@@ -162,17 +180,32 @@ describe('the wait while something is sent', () => {
     await tap('لا، رجعوها');
     await tap('أصلحوها');
     await tap('لا، رجعوها');
+    expect(screen.getByRole('button', { name: 'لا، رجعوها' })).toBeBusy();
+    expect(screen.getByRole('button', { name: 'أصلحوها' })).not.toBeBusy();
     await pass(2 * SEND_MS);
     expect(find('1042').status).toBe('declined');
     expect(find('1042').events.filter(({ status }) => status === 'declined')).toHaveLength(1);
   });
 
-  test('is called off by leaving, and the next button works as usual', async () => {
+  test('is called off by leaving, and the next button answers at once', async () => {
     await tap('أصلحوها');
-    await act(async () => useSession.getState().signOut());
+    await tap('رجوع');
+    expect(screen).toHavePathname('/customer/home');
+    await tap('تابع طلبك');
+    expect(screen).toHavePathname('/customer/tracking');
     await pass(2 * SEND_MS);
     expect(find('1042').status).toBe('awaiting_approval');
-    await signInEmployee();
-    expect(screen).toHavePathname('/employee/queue');
   });
+});
+
+// Nothing goes out in these, so nobody waits to hear why.
+test.each([
+  ['a second order', 'employee', 'e2', '/employee/queue', 'خذ الطلب', /^معك طلب مفتوح/],
+  ['a request without a reason', 'customer', 'c1', '/customer/request', 'تعالوا خذوها', /^اختر وش فيها/],
+  ['a price without a line', 'employee', 'e3', '/employee/inspection', 'أرسل السعر للعميل', /^أضف بند واحد/],
+] as const)('%s is refused at once, without the wait', async (_, role, id, url, button, reason) => {
+  if (id === 'e3') place('1042', 'inspecting', { inspection: undefined });
+  await openAs(role, id, url);
+  await tap(button);
+  see(reason);
 });

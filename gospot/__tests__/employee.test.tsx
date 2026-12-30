@@ -113,6 +113,9 @@ describe('handing over', () => {
     photographAs('e2', '1044');
     await openAs('employee', 'e2', '/employee/active');
     await press('رمز الاستلام');
+    await type('رمز الاستلام', '528');
+    await fireEvent.press(screen.getByRole('button', { name: 'استلمت السيارة' })); // at once, with no wait
+    expect(screen.getByRole('alert')).toHaveTextContent('اكتب الرمز كامل، 4 أرقام.');
     await type('رمز الاستلام', '4826'); // the delivery code, too early
     await press('استلمت السيارة');
     expect(screen.getByRole('alert')).toHaveTextContent('الرمز غلط. خذه من العميل مرة ثانية.');
