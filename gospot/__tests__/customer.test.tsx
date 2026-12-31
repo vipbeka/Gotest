@@ -42,6 +42,28 @@ describe('asking for a pickup', () => {
     });
   });
 
+  test('the dot on the map follows a finger, unless the phone takes the finger away', async () => {
+    await openAs('customer', 'c1', '/customer/request');
+    const finger = (what: string, x: number, y: number) =>
+      fireEvent(screen.getByLabelText('مكان الاستلام'), `responder${what}`, {
+        nativeEvent: { locationX: x, locationY: y, pageX: x, pageY: y },
+      });
+    see(places[0].address);
+
+    await finger('Grant', 60, 100);
+    await finger('Move', 60, 100);
+    seeNo(places[0].address);
+    await finger('Terminate', 60, 100);
+    see(places[0].address);
+
+    await finger('Grant', 60, 100);
+    await finger('Release', 60, 100);
+    seeNo(places[0].address);
+    await choose('checkbox', 'عطل');
+    await press('تعالوا خذوها');
+    expect(places.slice(1).map(({ address }) => address)).toContain(orders()[0]!.pickup.address);
+  });
+
   test('ما أدري stands alone', async () => {
     await openAs('customer', 'c1', '/customer/request');
     const chosen = () =>

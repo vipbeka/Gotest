@@ -38,8 +38,8 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
   const x = useSharedValue(at.x);
   const y = useSharedValue(at.y);
   const held = useSharedValue(0);
-  /** Finger to dot, while dragging. */
-  const grip = useRef<{ x: number; y: number } | null>(null);
+  /** Finger to dot, and what was chosen before, while dragging. */
+  const grip = useRef<{ x: number; y: number; before: { place: Place; at: typeof at } } | null>(null);
 
   // While a finger holds the dot, the finger decides where it is.
   useEffect(() => {
@@ -64,7 +64,11 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
   const grab = (e: GestureResponderEvent) => {
     const { locationX, locationY, pageX, pageY } = e.nativeEvent;
     const near = Math.hypot(locationX - at.x, locationY - at.y) < REACH;
-    grip.current = { x: (near ? at.x : locationX) - pageX, y: (near ? at.y : locationY) - pageY };
+    grip.current = {
+      x: (near ? at.x : locationX) - pageX,
+      y: (near ? at.y : locationY) - pageY,
+      before: { place, at },
+    };
     held.set(withTiming(1, { duration: 150 }));
     const { to } = spot(e);
     x.set(withTiming(to.x, { duration: 150 }));
@@ -83,6 +87,16 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
     onMove(spot(e).place);
     grip.current = null;
     held.set(withTiming(0, { duration: 150 }));
+  };
+
+  /** The phone took the finger away, as when its notifications are pulled down. Nothing was chosen. */
+  const undo = () => {
+    const { before } = grip.current!;
+    grip.current = null;
+    held.set(withTiming(0, { duration: 150 }));
+    x.set(withTiming(before.at.x));
+    y.set(withTiming(before.at.y));
+    onMove(before.place);
   };
 
   const step = (by: 1 | -1) => {
@@ -113,6 +127,7 @@ export function PickupMap({ place, onMove, height, covered }: PickupMapProps) {
       onResponderGrant={grab}
       onResponderMove={drag}
       onResponderRelease={drop}
+      onResponderTerminate={undo}
       style={[styles.map, { height }]}>
       <View style={[StyleSheet.absoluteFill, styles.still]}>
         <RoadNetwork width={width} height={height} left={400 - width / 2} top={200} />
