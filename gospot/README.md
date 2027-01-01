@@ -10,7 +10,8 @@ npm install
 npx expo start
 ```
 
-Scan the code with Expo Go. The project is on Expo SDK 58, so Expo Go has to support SDK 58 too.
+Scan the code with Expo Go. The project is on Expo SDK 59, and the Expo Go in the stores opens one SDK at
+a time, so it has to be the one for SDK 59.
 
 ## Show both sides on one phone
 

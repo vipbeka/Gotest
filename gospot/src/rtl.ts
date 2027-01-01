@@ -8,4 +8,4 @@ I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
 /** The browser preview has no I18nManager and reads its direction from here. Empty on phones. */
-export const browserDirection = Platform.OS === 'web' ? { dir: 'rtl', lang: 'ar' } : {};
+export const browserDirection = Platform.OS === 'web' ? ({ dir: 'rtl', lang: 'ar' } as const) : {};
